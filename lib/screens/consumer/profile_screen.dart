@@ -18,6 +18,7 @@ import '../farmer/farmer_home_screen.dart';
 
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
+import '../auth/seller_login.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -450,7 +451,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (auth.isLoggedIn && auth.isFarmer) {
                         _goToPage(const FarmerHome());
                       } else {
-                        _showMessage('Seller Dashboard');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SellerLoginScreen(),
+                          ),
+                        );
                       }
                     },
                   ),
