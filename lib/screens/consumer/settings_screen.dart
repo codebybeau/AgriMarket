@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'address_screen.dart';
 import '../../providers/address_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/cart_provider.dart';
 import 'profile_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -41,12 +43,27 @@ class SettingsScreen extends StatelessWidget {
     );
 
     if (shouldLogout == true && context.mounted) {
-      // Connect this to your authentication provider or Supabase sign-out.
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Connect this button to your logout function.'),
-        ),
-      );
+      final authProvider = context.read<AuthProvider>();
+      final cartProvider = context.read<CartProvider>();
+
+      await authProvider.logout();
+
+      if (!context.mounted) return;
+
+      if (authProvider.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(authProvider.errorMessage!)),
+        );
+        return;
+      }
+
+      cartProvider.clearCart();
+
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      }
     }
   }
 
@@ -73,7 +90,6 @@ class SettingsScreen extends StatelessWidget {
           },
         ),
       ),
-
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
