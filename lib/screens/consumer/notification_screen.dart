@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
+import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../widgets/auth_required_sheet.dart';
 import 'home_screen.dart';
 import 'categories_screen.dart';
 import 'marketplace_screen.dart';
@@ -27,104 +28,46 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   String _selectedTab = 'All';
 
-  final List<Map<String, dynamic>> _notifications = [
-    {
-      'id': 1,
-      'isNew': true,
-      'type': 'alert',
-      'title': 'Fresh Harvest Alert',
-      'message':
-          'Mang Celso Farm listed freshly harvested ampalaya for the Kidapawan service area. Sample alert only.',
-      'time': '10 min ago',
-      'isRead': false,
-    },
-    {
-      'id': 2,
-      'isNew': true,
-      'type': 'order',
-      'title': 'Order Confirmed',
-      'message':
-          'Your order #ORD-2024-001 has been confirmed by the seller. Mang Celso Farm is preparing your items.',
-      'time': '30 min ago',
-      'isRead': false,
-    },
-    {
-      'id': 3,
-      'isNew': true,
-      'type': 'order',
-      'title': 'Order Shipped',
-      'message':
-          'Your order #ORD-2024-001 is on its way! Expected delivery: Nov 25. Tracking: AGM-2024-1234.',
-      'time': '2 hours ago',
-      'isRead': false,
-    },
-    {
-      'id': 4,
-      'isNew': true,
-      'type': 'promo',
-      'title': '🎊 Harvest Season Sale!',
-      'message':
-          'Get up to 30% off on all fresh vegetables and fruits this weekend only. Sample promotional content.',
-      'time': '5 hours ago',
-      'isRead': false,
-    },
-    {
-      'id': 5,
-      'isNew': false,
-      'type': 'order_muted',
-      'title': 'Order Delivered',
-      'message':
-          'Your order #ORD-2024-002 has been delivered successfully. Enjoy your Carabao Mangoes! Please rate the seller.',
-      'time': '1 day ago',
-      'isRead': true,
-    },
-    {
-      'id': 6,
-      'isNew': false,
-      'type': 'alert_muted',
-      'title': 'Product Update',
-      'message':
-          'New features have been added to your AgriMart experience. Tap here to learn more about the latest updates.',
-      'time': '2 days ago',
-      'isRead': true,
-    },
-  ];
-
   void _goToPage(Widget page) {
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, _, _) => page,
+        pageBuilder: (_, __, ___) => page,
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),
     );
   }
 
-  void _markAllRead() {
-    setState(() {
-      for (var n in _notifications) {
-        n['isRead'] = true;
-      }
-    });
+  String _formatTimeAgo(DateTime dateTime) {
+    final diff = DateTime.now().difference(dateTime);
+    if (diff.inSeconds < 60) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+    if (diff.inHours < 24) {
+      return diff.inHours == 1 ? '1 hour ago' : '${diff.inHours} hours ago';
+    }
+    return diff.inDays == 1 ? '1 day ago' : '${diff.inDays} days ago';
   }
 
   @override
   Widget build(BuildContext context) {
-    // Active filter logic
-    final filteredNotifications = _notifications.where((n) {
+    final auth = context.watch<AuthProvider>();
+    final notificationProvider = context.watch<NotificationProvider>();
+    final allNotifications = notificationProvider.notifications;
+
+    final filteredNotifications = allNotifications.where((n) {
       if (_selectedTab == 'Orders') {
-        return (n['type'] as String).contains('order');
+        return n.category.toLowerCase() == 'orders';
       } else if (_selectedTab == 'Updates') {
-        return !(n['type'] as String).contains('order');
+        return n.category.toLowerCase() != 'orders';
       }
       return true;
     }).toList();
 
     final newNotifications =
-        filteredNotifications.where((n) => n['isNew'] == true).toList();
+        filteredNotifications.where((n) => !n.isRead).toList();
     final earlierNotifications =
-        filteredNotifications.where((n) => n['isNew'] == false).toList();
+        filteredNotifications.where((n) => n.isRead).toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -138,27 +81,30 @@ class _NotificationScreenState extends State<NotificationScreen> {
         extendBody: true,
         body: Column(
           children: [
-            _buildHeader(),
+            _buildHeader(notificationProvider),
             Expanded(
               child: filteredNotifications.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No notifications in this category.',
-                        style: TextStyle(color: mutedText, fontSize: 13),
-                      ),
-                    )
+                  ? _buildEmptyState(auth.isLoggedIn)
                   : ListView(
                       padding: const EdgeInsets.only(bottom: 20),
                       children: [
                         if (newNotifications.isNotEmpty) ...[
                           _buildSectionTitle('NEW'),
-                          ...newNotifications
-                              .map((n) => _buildNotificationItem(n)),
+                          ...newNotifications.map(
+                            (n) => _buildNotificationItem(
+                              n,
+                              notificationProvider,
+                            ),
+                          ),
                         ],
                         if (earlierNotifications.isNotEmpty) ...[
                           _buildSectionTitle('EARLIER'),
-                          ...earlierNotifications
-                              .map((n) => _buildNotificationItem(n)),
+                          ...earlierNotifications.map(
+                            (n) => _buildNotificationItem(
+                              n,
+                              notificationProvider,
+                            ),
+                          ),
                         ],
                         const SizedBox(height: 110),
                       ],
@@ -171,10 +117,81 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  // --- HEADER ---
-  Widget _buildHeader() {
-    final int unreadCount =
-        _notifications.where((n) => !(n['isRead'] as bool)).length;
+  Widget _buildEmptyState(bool isLoggedIn) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 0, 32, 90),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: const BoxDecoration(
+                color: Color(0xFFE8F5E9),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                size: 40,
+                color: primaryGreen,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No notifications yet',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isLoggedIn
+                  ? 'Order approvals, shipping updates, and alerts will appear here.'
+                  : 'Log in or create an account to receive real-time order updates.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: mutedText,
+                height: 1.4,
+              ),
+            ),
+            if (!isLoggedIn) ...[
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () {
+                  AuthGuard.requireLogin(
+                    context,
+                    actionMessage:
+                        'Sign in to receive order status updates and notifications.',
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'Log In / Sign Up',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(NotificationProvider notificationProvider) {
+    final int unreadCount = notificationProvider.unreadCount;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -215,36 +232,35 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   ],
                 ),
               ),
-              GestureDetector(
-                onTap: _markAllRead,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.check, color: Colors.white, size: 12),
-                      SizedBox(width: 4),
-                      Text(
-                        'Mark all read',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
+              if (unreadCount > 0)
+                GestureDetector(
+                  onTap: notificationProvider.markAllAsRead,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.check, color: Colors.white, size: 12),
+                        SizedBox(width: 4),
+                        Text(
+                          'Mark all read',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(width: 8),
-
-              // Shopping Cart Icon on LEFT
               Consumer<CartProvider>(
                 builder: (context, cartProvider, _) => _headerAction(
                   Icons.shopping_cart_outlined,
@@ -252,18 +268,23 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   badge: cartProvider.totalCartCount,
                 ),
               ),
-
               const SizedBox(width: 8),
-
-              // Chat / Messages Icon on RIGHT
               _headerAction(
                 Icons.chat_bubble_outline_rounded,
-                onTap: () => _goToPage(const MessagesScreen()),
+                onTap: () {
+                  if (!AuthGuard.requireLogin(
+                    context,
+                    actionMessage:
+                        'Please log in or create an account to message sellers.',
+                  )) {
+                    return;
+                  }
+                  _goToPage(const MessagesScreen());
+                },
               ),
             ],
           ),
           const SizedBox(height: 16),
-          // TAB SELECTION
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: Row(
@@ -356,7 +377,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  // --- NOTIFICATION LIST ITEM ---
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
@@ -372,36 +392,21 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  Widget _buildNotificationItem(Map<String, dynamic> notification) {
-    final bool isRead = notification['isRead'];
-    final String type = notification['type'];
+  Widget _buildNotificationItem(
+    AppNotification notification,
+    NotificationProvider provider,
+  ) {
+    final bool isRead = notification.isRead;
+    final bool isOrder = notification.category.toLowerCase() == 'orders';
 
-    Color iconBgColor;
-    Color iconColor;
-    IconData iconData;
-
-    switch (type) {
-      case 'alert':
-      case 'promo':
-        iconBgColor = const Color(0xFFFFEDDB);
-        iconColor = const Color(0xFFFF8A5C);
-        iconData = Icons.local_offer_outlined;
-        break;
-      case 'order':
-        iconBgColor = const Color(0xFFF1E4FF);
-        iconColor = const Color(0xFF9E47FF);
-        iconData = Icons.inventory_2_outlined;
-        break;
-      case 'order_muted':
-        iconBgColor = const Color(0xFFF5EDFF);
-        iconColor = const Color(0xFFC9A1FF);
-        iconData = Icons.inventory_2_outlined;
-        break;
-      default:
-        iconBgColor = const Color(0xFFF0F4F1);
-        iconColor = const Color(0xFFA1AFA5);
-        iconData = Icons.notifications_outlined;
-    }
+    final Color iconBgColor = isOrder
+        ? (isRead ? const Color(0xFFF5EDFF) : const Color(0xFFF1E4FF))
+        : (isRead ? const Color(0xFFF0F4F1) : const Color(0xFFFFEDDB));
+    final Color iconColor = isOrder
+        ? (isRead ? const Color(0xFFC9A1FF) : const Color(0xFF9E47FF))
+        : (isRead ? const Color(0xFFA1AFA5) : const Color(0xFFFF8A5C));
+    final IconData iconData =
+        isOrder ? Icons.inventory_2_outlined : Icons.notifications_outlined;
 
     return Container(
       decoration: BoxDecoration(
@@ -411,9 +416,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         ),
       ),
       child: InkWell(
-        onTap: () {
-          setState(() => notification['isRead'] = true);
-        },
+        onTap: () => provider.markAsRead(notification.id),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
@@ -434,7 +437,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      notification['title'],
+                      notification.title,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: isRead ? FontWeight.w600 : FontWeight.w800,
@@ -443,7 +446,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      notification['message'],
+                      notification.message,
                       style: const TextStyle(
                         fontSize: 11,
                         color: mutedText,
@@ -452,7 +455,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      notification['time'],
+                      _formatTimeAgo(notification.createdAt),
                       style: const TextStyle(
                         fontSize: 9,
                         color: Color(0xFF9AA59D),
@@ -481,7 +484,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
-  // --- FLOATING BOTTOM NAVIGATION ---
   Widget _buildBottomNavigation() {
     return Container(
       margin: const EdgeInsets.only(left: 16, right: 16, bottom: 24),
@@ -523,7 +525,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               'Notifications',
               true,
               () {},
-              badge: provider.unreadCount > 0 ? provider.unreadCount : 4,
+              badge: provider.unreadCount,
             ),
           ),
           _navItem(

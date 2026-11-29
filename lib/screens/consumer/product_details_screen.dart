@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../../providers/cart_provider.dart';
 import '../../services/product_catalog_service.dart';
+import '../../widgets/auth_required_sheet.dart';
 import 'cart_screen.dart';
 import 'farm_details_screen.dart';
+
+typedef ProductMap = Map<String, dynamic>;
 
 class ProductDetailsScreen extends StatefulWidget {
   final String title;
   final double price;
   final String unit;
   final String imageUrl;
-
   final int? productId;
   final String? sellerId;
   final int stockQuantity;
-
   final String description;
   final String category;
   final String farmName;
@@ -47,15 +47,13 @@ class ProductDetailsScreen extends StatefulWidget {
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   int _quantity = 1;
-
   bool _isFavorite = false;
   bool _isAddingToCart = false;
-
   bool _isLoadingSeller = true;
   bool _isLoadingFarmerProducts = true;
 
-  Map<String, dynamic>? _sellerProfile;
-  List<Map<String, dynamic>> _farmerProducts = [];
+  ProductMap? _sellerProfile;
+  List<ProductMap> _farmerProducts = [];
 
   final SupabaseClient _supabase = Supabase.instance.client;
   final ProductCatalogService _productService = ProductCatalogService();
@@ -70,27 +68,22 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   String get _farmerName {
     final value = _sellerProfile?['full_name']?.toString();
-
     return value != null && value.trim().isNotEmpty ? value : 'Farmer';
   }
 
   String get _farmName {
     final value = _sellerProfile?['farm_name']?.toString();
-
     return value != null && value.trim().isNotEmpty ? value : widget.farmName;
   }
 
   String get _farmOrigin {
     final value = _sellerProfile?['farm_origin']?.toString();
-
     return value != null && value.trim().isNotEmpty ? value : widget.farmOrigin;
   }
 
   String get _farmerBio => _sellerProfile?['bio']?.toString() ?? '';
-
   String get _farmerContact =>
       _sellerProfile?['contact_number']?.toString() ?? '';
-
   String get _farmerAvatar => _sellerProfile?['avatar_url']?.toString() ?? '';
 
   @override
@@ -101,10 +94,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   Future<void> _loadSellerInformation() async {
     final sellerId = widget.sellerId;
-
     if (sellerId == null || sellerId.isEmpty) {
       if (!mounted) return;
-
       setState(() {
         _isLoadingSeller = false;
         _isLoadingFarmerProducts = false;
@@ -112,7 +103,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       return;
     }
 
-    // Load farmer profile.
     try {
       final profile = await _supabase
           .from('farmer_profiles')
@@ -124,42 +114,31 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           .maybeSingle();
 
       if (!mounted) return;
-
       setState(() {
         _sellerProfile = profile;
         _isLoadingSeller = false;
       });
     } catch (error) {
       debugPrint('Farmer profile loading error: $error');
-
       if (!mounted) return;
-
       setState(() {
         _isLoadingSeller = false;
       });
     }
 
-    // Load other active products from the same farmer.
     try {
       final products = await _productService.fetchFarmerProducts(sellerId);
-
       if (!mounted) return;
-
       setState(() {
         _farmerProducts = products.where((product) {
           final id = product['id'];
-
-          // Do not show the product currently being viewed.
           return id?.toString() != widget.productId?.toString();
         }).toList();
-
         _isLoadingFarmerProducts = false;
       });
     } catch (error) {
       debugPrint('Farmer products loading error: $error');
-
       if (!mounted) return;
-
       setState(() {
         _isLoadingFarmerProducts = false;
       });
@@ -219,10 +198,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // PRODUCT IMAGE HEADER
-  // --------------------------------------------------
-
+  //
   Widget _buildImageHeader(int cartCount) {
     return Stack(
       children: [
@@ -234,7 +212,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ? Image.network(
                   widget.imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => _imagePlaceholder(),
+                  errorBuilder: (_, __, ___) => _imagePlaceholder(),
                 )
               : _imagePlaceholder(),
         ),
@@ -336,10 +314,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // PRODUCT BADGES
-  // --------------------------------------------------
-
+  //
   Widget _buildBadges() {
     return Wrap(
       spacing: 8,
@@ -377,10 +354,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // PRODUCT NAME, PRICE, AND STOCK
-  // --------------------------------------------------
-
+  //
   Widget _buildProductTitleAndPrice() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,7 +374,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '₱${widget.price.toStringAsFixed(2)}',
+              'P${widget.price.toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 27,
                 fontWeight: FontWeight.bold,
@@ -439,10 +415,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // FARMER INFORMATION
-  // --------------------------------------------------
-
+  //
   Widget _buildSellerCard() {
     return _sectionCard(
       title: 'Seller Information',
@@ -468,7 +443,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             ? Image.network(
                                 _farmerAvatar,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
+                                errorBuilder: (_, __, ___) =>
                                     _farmerAvatarPlaceholder(),
                               )
                             : _farmerAvatarPlaceholder(),
@@ -560,8 +535,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   child: OutlinedButton(
                     onPressed:
                         widget.sellerId == null || widget.sellerId!.isEmpty
-                        ? null
-                        : _openFarmDetails,
+                            ? null
+                            : _openFarmDetails,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF267A3E),
                       side: const BorderSide(color: Color(0xFF267A3E)),
@@ -596,7 +571,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
   void _openFarmDetails() {
     final sellerId = widget.sellerId;
-
     if (sellerId == null || sellerId.isEmpty) {
       _showMessage('Farmer information is unavailable.');
       return;
@@ -614,10 +588,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // DELIVERY INFORMATION
-  // --------------------------------------------------
-
+  //
   Widget _buildDeliveryCard() {
     return _sectionCard(
       title: 'Delivery Information',
@@ -632,7 +605,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              widget.deliveryDetails.isNotEmpty ? widget.deliveryDetails : 'Please contact the seller for delivery arrangements and fees.',
+              widget.deliveryDetails.isNotEmpty
+                  ? widget.deliveryDetails
+                  : 'Please contact the seller for delivery arrangements and fees.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
@@ -645,10 +620,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // PRODUCT DESCRIPTION
-  // --------------------------------------------------
-
+  //
   Widget _buildDescriptionCard() {
     return _sectionCard(
       title: 'Product Description',
@@ -665,10 +639,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // PRODUCT INFORMATION
-  // --------------------------------------------------
-
+  //
   Widget _buildProductInformation() {
     return _sectionCard(
       title: 'Product Information',
@@ -676,7 +649,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         children: [
           _infoRow('Product Name', widget.title),
           _infoRow('Category', widget.category),
-          _infoRow('Price', '₱${widget.price.toStringAsFixed(2)}'),
+          _infoRow('Price', 'P${widget.price.toStringAsFixed(2)}'),
           _infoRow('Unit', widget.unit),
           _infoRow('Farm Name', _farmName),
           _infoRow('Farm Location', _farmOrigin),
@@ -714,10 +687,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // QUANTITY SELECTOR
-  // --------------------------------------------------
-
+  //
   Widget _buildQuantitySelector() {
     return _sectionCard(
       title: 'Quantity',
@@ -783,10 +755,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // CUSTOMER REVIEWS
-  // --------------------------------------------------
-
+  //
   Widget _buildCustomerReviews() {
     return _sectionCard(
       title: 'Customer Reviews',
@@ -797,10 +768,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // OTHER PRODUCTS FROM THE SAME FARMER
-  // --------------------------------------------------
-
+  //
   Widget _buildFarmerProductsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,7 +797,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           ],
         ),
         const SizedBox(height: 12),
-
         if (_isLoadingFarmerProducts)
           const Center(
             child: Padding(
@@ -866,10 +835,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _farmerProducts.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final product = _farmerProducts[index];
-
                 return _buildFarmerProductCard(product);
               },
             ),
@@ -878,26 +846,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  Widget _buildFarmerProductCard(Map<String, dynamic> product) {
+  Widget _buildFarmerProductCard(ProductMap product) {
     final productName = product['name']?.toString() ?? 'Product';
-
     final productImage = product['image_url']?.toString() ?? '';
-
     final productPrice = (product['price'] as num?)?.toDouble() ?? 0.0;
-
     final productUnit = product['unit_name']?.toString() ?? 'unit';
-
     final productStock = (product['stock_quantity'] as num?)?.toInt() ?? 0;
-
     final productId = (product['id'] as num?)?.toInt();
-
     final productCategory =
         product['category_name']?.toString() ?? 'Uncategorized';
-
     final productDescription = product['description']?.toString() ?? '';
-
     final productDelivery = product['delivery_details']?.toString() ?? '';
-
     final isOrganic = product['is_organic'] == true;
 
     return InkWell(
@@ -945,7 +904,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ? Image.network(
                       productImage,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _productImagePlaceholder(),
+                      errorBuilder: (_, __, ___) => _productImagePlaceholder(),
                     )
                   : _productImagePlaceholder(),
             ),
@@ -965,7 +924,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    '₱${productPrice.toStringAsFixed(2)} / $productUnit',
+                    'P${productPrice.toStringAsFixed(2)}/$productUnit',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -996,10 +955,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // BOTTOM BUY BAR
-  // --------------------------------------------------
-
+  //
   Widget _buildBottomBuyBar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
@@ -1026,7 +984,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 ),
                 const Spacer(),
                 Text(
-                  '₱${_totalPrice.toStringAsFixed(2)}',
+                  'P${_totalPrice.toStringAsFixed(2)}',
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
@@ -1099,11 +1057,20 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
-  // ADD TO CART
-  // --------------------------------------------------
-
+  //
+  // ADD TO CART (WITH GUEST LOGIN PROMPT)
+  //
   Future<void> _addToCart({bool goToCart = false}) async {
+    // Prompt guest users to log in or sign up before adding to cart / buying
+    if (!AuthGuard.requireLogin(
+      context,
+      actionMessage: goToCart
+          ? 'Please log in or create an account to buy fresh produce.'
+          : 'Please log in or create an account to add items to your cart.',
+    )) {
+      return;
+    }
+
     if (!_isPurchasable) {
       _showMessage('This product is not available for purchase.');
       return;
@@ -1120,7 +1087,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
 
     try {
       final cartProvider = context.read<CartProvider>();
-
       for (int i = 0; i < _quantity; i++) {
         await cartProvider.addToCart(
           productId: widget.productId,
@@ -1134,7 +1100,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       }
 
       if (!mounted) return;
-
       _showMessage('$_quantity ${widget.unit} added to your cart!');
 
       if (goToCart && mounted) {
@@ -1156,10 +1121,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     }
   }
 
-  // --------------------------------------------------
+  //
   // REUSABLE SECTION CARD
-  // --------------------------------------------------
-
+  //
   Widget _sectionCard({required String title, required Widget child}) {
     return Container(
       width: double.infinity,
@@ -1183,13 +1147,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     );
   }
 
-  // --------------------------------------------------
+  //
   // SNACKBAR MESSAGE
-  // --------------------------------------------------
-
+  //
   void _showMessage(String message) {
     if (!mounted) return;
-
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
