@@ -1,5 +1,19 @@
 import 'package:flutter/material.dart';
+
 import 'farmer_theme.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 class SalesScreen extends StatelessWidget {
   const SalesScreen({super.key});

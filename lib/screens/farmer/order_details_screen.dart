@@ -1,7 +1,21 @@
 import 'package:flutter/material.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class OrderDetailsScreen extends StatelessWidget {
-  final Map<String, dynamic> orderData; // Added to receive data from FarmerOrdersScreen
+  final Map<String, dynamic>
+  orderData; // Added to receive data from FarmerOrdersScreen
 
   const OrderDetailsScreen({super.key, required this.orderData});
 
@@ -12,8 +26,10 @@ class OrderDetailsScreen extends StatelessWidget {
     // Extract dynamic data with fallback defaults
     final String orderId = orderData['id']?.toString() ?? 'ORD-001';
     final String status = orderData['status']?.toString() ?? 'Pending';
-    final String customerName = orderData['customer']?.toString() ?? 'Maria Santos';
-    final String productName = orderData['product']?.toString() ?? 'Organic Ampalaya';
+    final String customerName =
+        orderData['customer']?.toString() ?? 'Maria Santos';
+    final String productName =
+        orderData['product']?.toString() ?? 'Organic Ampalaya';
     final String quantity = orderData['quantity']?.toString() ?? '2 packs';
     final String total = orderData['total']?.toString() ?? '170';
 
@@ -44,7 +60,7 @@ class OrderDetailsScreen extends StatelessWidget {
             _buildItemsCard(brandGreen, productName, quantity, total),
             const SizedBox(height: 16),
             _buildPaymentSummaryCard(total),
-            const SizedBox(height: 80), 
+            const SizedBox(height: 80),
           ],
         ),
       ),
@@ -53,8 +69,10 @@ class OrderDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildOrderHeader(String orderId, String status) {
-    Color statusColor = status == 'Pending' ? Colors.orange : (status == 'Completed' ? Colors.blue : Colors.green);
-    
+    Color statusColor = status == 'Pending'
+        ? Colors.orange
+        : (status == 'Completed' ? Colors.blue : Colors.green);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -69,7 +87,10 @@ class OrderDetailsScreen extends StatelessWidget {
             children: [
               Text(
                 orderId,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
               const Text(
@@ -92,7 +113,7 @@ class OrderDetailsScreen extends StatelessWidget {
                 fontSize: 12,
               ),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -133,7 +154,12 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildItemsCard(Color brandGreen, String productName, String quantity, String price) {
+  Widget _buildItemsCard(
+    Color brandGreen,
+    String productName,
+    String quantity,
+    String price,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -167,7 +193,10 @@ class OrderDetailsScreen extends StatelessWidget {
                   children: [
                     Text(
                       productName,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -179,7 +208,10 @@ class OrderDetailsScreen extends StatelessWidget {
               ),
               Text(
                 '₱$price',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),
@@ -224,8 +256,8 @@ class OrderDetailsScreen extends StatelessWidget {
               Text(
                 '₱$totalPayout',
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold, 
-                  fontSize: 18, 
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
                   color: Colors.black,
                 ),
               ),
@@ -236,7 +268,11 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isDiscount = false}) {
+  Widget _buildSummaryRow(
+    String label,
+    String value, {
+    bool isDiscount = false,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -253,7 +289,11 @@ class OrderDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionFooter(BuildContext context, Color brandGreen, String orderId) {
+  Widget _buildActionFooter(
+    BuildContext context,
+    Color brandGreen,
+    String orderId,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -273,13 +313,18 @@ class OrderDetailsScreen extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Colors.grey),
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onPressed: () {
                 orderData['status'] = 'Cancelled';
                 Navigator.pop(context, 'Cancelled');
               },
-              child: const Text('Decline', style: TextStyle(color: Colors.black54)),
+              child: const Text(
+                'Decline',
+                style: TextStyle(color: Colors.black54),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -288,7 +333,9 @@ class OrderDetailsScreen extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: brandGreen,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               onPressed: () {
                 orderData['status'] = 'Confirmed';
@@ -296,7 +343,10 @@ class OrderDetailsScreen extends StatelessWidget {
               },
               child: const Text(
                 'Confirm Order',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

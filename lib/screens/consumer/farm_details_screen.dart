@@ -9,6 +9,19 @@ import 'cart_screen.dart';
 import 'messages_screen.dart';
 import 'product_details_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class FarmDetailsScreen extends StatefulWidget {
   final String? sellerId;
 

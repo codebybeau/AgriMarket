@@ -3,6 +3,19 @@ import 'package:provider/provider.dart';
 
 import '../../providers/address_provider.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class AddAddressScreen extends StatefulWidget {
   const AddAddressScreen({super.key});
 

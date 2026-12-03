@@ -7,6 +7,19 @@ import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import 'profile_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -51,9 +64,8 @@ class SettingsScreen extends StatelessWidget {
       if (!context.mounted) return;
 
       if (authProvider.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(authProvider.errorMessage!)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(authProvider.errorMessage!)));
         return;
       }
 

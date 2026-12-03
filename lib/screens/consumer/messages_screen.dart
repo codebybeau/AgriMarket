@@ -4,6 +4,19 @@ import 'package:flutter/services.dart';
 import 'home_screen.dart';
 import 'chat_screen.dart'; // <--- Siguraduhing naka-import ang chat_screen.dart
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key});
 

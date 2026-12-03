@@ -3,6 +3,19 @@ import 'package:flutter/services.dart';
 
 import 'checkout_address_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class CheckoutScreen extends StatefulWidget {
   final List<Map<String, dynamic>> checkoutItems;
 

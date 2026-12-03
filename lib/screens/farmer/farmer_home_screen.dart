@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../providers/auth_provider.dart';
 import '../../services/farmer_dashboard_service.dart';
 import '../auth/login_screen.dart';
@@ -8,6 +9,19 @@ import 'add_product_screen.dart';
 import 'edit_product_screen.dart';
 import 'farmer_orders_screen.dart';
 import 'farmer_profile_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 typedef JsonMap = Map<String, dynamic>;
 typedef JsonList = List<JsonMap>;
@@ -615,8 +629,9 @@ class _FarmerHomeState extends State<FarmerHome> {
                               if (imageSnapshot.hasData &&
                                   imageSnapshot.data != null &&
                                   imageSnapshot.data!.isNotEmpty) {
-                                imageUrl = imageSnapshot.data!.first['image_url']
-                                    as String?;
+                                imageUrl =
+                                    imageSnapshot.data!.first['image_url']
+                                        as String?;
                               }
                               if (imageUrl != null && imageUrl.isNotEmpty) {
                                 return Image.network(

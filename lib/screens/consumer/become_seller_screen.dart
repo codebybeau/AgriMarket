@@ -1,7 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/auth_provider.dart';
 import '../farmer/farmer_home_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 class BecomeSellerScreen extends StatefulWidget {
   const BecomeSellerScreen({super.key});
@@ -24,7 +38,10 @@ class _BecomeSellerScreenState extends State<BecomeSellerScreen> {
   void initState() {
     super.initState();
     final existingMobile =
-        context.read<AuthProvider>().currentUser?.userMetadata?['mobile']
+        context
+            .read<AuthProvider>()
+            .currentUser
+            ?.userMetadata?['mobile']
             ?.toString() ??
         '';
     _mobileController.text = existingMobile;

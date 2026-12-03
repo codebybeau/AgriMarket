@@ -7,6 +7,19 @@ import '../../providers/auth_provider.dart';
 import '../auth/login_screen.dart';
 import '../consumer/home_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class FarmerProfileScreen extends StatefulWidget {
   const FarmerProfileScreen({super.key});
 
@@ -208,22 +221,24 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
 
     bool isSaving = false;
 
-    await showModalBottomSheet<void>(
+    final savedProfile = await showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setSheetState) {
+          builder: (sheetBuilderContext, setSheetState) {
             return Padding(
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
                 top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                bottom:
+                    MediaQuery.of(sheetBuilderContext).viewInsets.bottom + 24,
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -241,7 +256,9 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                           ),
                         ),
                         IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
+                          onPressed: isSaving
+                              ? null
+                              : () => Navigator.of(sheetContext).pop(),
                           icon: const Icon(Icons.close),
                         ),
                       ],
@@ -249,6 +266,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                     const SizedBox(height: 14),
                     TextField(
                       controller: nameController,
+                      textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(
                         labelText: 'Full Name',
                         prefixIcon: Icon(Icons.person_outline),
@@ -311,20 +329,31 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                               final user = _supabase.auth.currentUser;
 
                               if (user == null) {
+                                _showMessage(
+                                  'Please log in again.',
+                                  isError: true,
+                                );
+                                return;
+                              }
+
+                              final newName = nameController.text.trim();
+                              final newMobile = mobileController.text.trim();
+                              final newFarm = farmController.text.trim();
+                              final newOrigin = originController.text.trim();
+                              final newBio = bioController.text.trim();
+
+                              if (newName.isEmpty) {
+                                _showMessage(
+                                  'Full name cannot be empty.',
+                                  isError: true,
+                                );
                                 return;
                               }
 
                               setSheetState(() => isSaving = true);
 
                               try {
-                                final newName = nameController.text.trim();
-                                final newMobile = mobileController.text.trim();
-                                final newFarm = farmController.text.trim();
-                                final newOrigin = originController.text.trim();
-                                final newBio = bioController.text.trim();
-
-                                await _supabase.from('farmer_profiles').upsert({
-                                  'user_id': user.id,
+                                final profileData = <String, String>{
                                   'full_name': newName,
                                   'contact_number': newMobile,
                                   'farm_name': newFarm,
@@ -332,29 +361,23 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                   'bio': newBio,
                                   'updated_at': DateTime.now()
                                       .toIso8601String(),
+                                };
+
+                                await _supabase.from('farmer_profiles').upsert({
+                                  'user_id': user.id,
+                                  ...profileData,
                                 }, onConflict: 'user_id');
 
-                                if (!mounted) return;
+                                if (!sheetContext.mounted) return;
 
-                                setState(() {
-                                  _dbFullName = newName;
-                                  _dbContactNumber = newMobile;
-                                  _dbFarmName = newFarm;
-                                  _dbFarmOrigin = newOrigin;
-                                  _dbBio = newBio;
-                                });
-
-                                if (sheetContext.mounted) {
-                                  Navigator.pop(sheetContext);
-                                }
-
-                                _showMessage('All profile changes saved!');
-                              } catch (e) {
+                                Navigator.of(sheetContext).pop(profileData);
+                              } catch (e, stackTrace) {
                                 debugPrint('Profile save error: $e');
+                                debugPrintStack(stackTrace: stackTrace);
+
+                                if (!sheetContext.mounted) return;
 
                                 setSheetState(() => isSaving = false);
-
-                                if (!mounted) return;
 
                                 _showMessage(
                                   'Error saving profile: $e',
@@ -362,13 +385,22 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                 );
                               }
                             },
-                      child: Text(
-                        isSaving ? 'Saving...' : 'Save Changes',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      child: isSaving
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Save Changes',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -384,6 +416,18 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     farmController.dispose();
     originController.dispose();
     bioController.dispose();
+
+    if (savedProfile != null && mounted) {
+      setState(() {
+        _dbFullName = savedProfile['full_name'];
+        _dbContactNumber = savedProfile['contact_number'];
+        _dbFarmName = savedProfile['farm_name'];
+        _dbFarmOrigin = savedProfile['farm_origin'];
+        _dbBio = savedProfile['bio'];
+      });
+
+      _showMessage('Profile updated successfully!');
+    }
   }
 
   Future<void> _confirmLogout(BuildContext context) async {

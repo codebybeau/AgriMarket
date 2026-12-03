@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import 'settings_screen.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
@@ -18,6 +19,19 @@ import 'become_seller_screen.dart';
 import '../farmer/farmer_home_screen.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -38,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => page,
+        pageBuilder: (_, _, _) => page,
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),
@@ -132,8 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () {
                       if (!AuthGuard.requireLogin(
                         context,
-                        actionMessage:
-                            'Please log in or create an account to manage settings.',
+                        actionMessage: 'Please log in or create an account to manage settings.',
                       )) {
                         return;
                       }
@@ -154,8 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () {
                       if (!AuthGuard.requireLogin(
                         context,
-                        actionMessage:
-                            'Please log in or create an account to message sellers.',
+                        actionMessage: 'Please log in or create an account to message sellers.',
                       )) {
                         return;
                       }
@@ -202,8 +214,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Text(
                           isLoggedIn
                               ? (auth.isFarmer
-                                  ? 'Farmer Account'
-                                  : 'Consumer Account')
+                                    ? 'Farmer Account'
+                                    : 'Consumer Account')
                               : 'Sign in or create an account',
                           style: const TextStyle(
                             color: Colors.white70,
@@ -372,8 +384,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () {
                       if (!AuthGuard.requireLogin(
                         context,
-                        actionMessage:
-                            'Please log in or create an account to access AgriPay.',
+                        actionMessage: 'Please log in or create an account to access AgriPay.',
                       )) {
                         return;
                       }
@@ -513,8 +524,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () {
                       if (!AuthGuard.requireLogin(
                         context,
-                        actionMessage:
-                            'Please log in or create an account to manage a shop.',
+                        actionMessage: 'Please log in or create an account to manage a shop.',
                       )) {
                         return;
                       }
@@ -544,8 +554,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () {
                       if (!AuthGuard.requireLogin(
                         context,
-                        actionMessage:
-                            'Please log in or create an account to apply as a seller.',
+                        actionMessage: 'Please log in or create an account to apply as a seller.',
                       )) {
                         return;
                       }

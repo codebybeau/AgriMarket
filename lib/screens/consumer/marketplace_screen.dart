@@ -14,6 +14,19 @@ import 'messages_screen.dart';
 import 'cart_screen.dart';
 import 'product_details_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class MarketplaceScreen extends StatefulWidget {
   const MarketplaceScreen({super.key});
 

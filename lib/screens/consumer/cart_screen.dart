@@ -1,12 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/notification_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../widgets/auth_required_sheet.dart';
 import 'home_screen.dart';
 import 'notification_screen.dart';
 import 'checkout_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 typedef CartShopMap = Map<String, dynamic>;
 
@@ -30,7 +44,7 @@ class _CartScreenState extends State<CartScreen> {
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => page,
+        pageBuilder: (_, _, _) => page,
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),
@@ -389,21 +403,19 @@ class _CartScreenState extends State<CartScreen> {
                               : () {
                                   if (!AuthGuard.requireLogin(
                                     context,
-                                    actionMessage:
-                                        'Please log in or create an account to proceed to checkout.',
+                                    actionMessage: 'Please log in or create an account to proceed to checkout.',
                                   )) {
                                     return;
                                   }
 
-                                  final selectedItems =
-                                      cartProvider.getSelectedCheckoutItems();
+                                  final selectedItems = cartProvider
+                                      .getSelectedCheckoutItems();
                                   Navigator.pushReplacement(
                                     context,
                                     PageRouteBuilder(
-                                      pageBuilder: (_, __, ___) =>
-                                          CheckoutScreen(
-                                            checkoutItems: selectedItems,
-                                          ),
+                                      pageBuilder: (_, _, _) => CheckoutScreen(
+                                        checkoutItems: selectedItems,
+                                      ),
                                       transitionDuration: Duration.zero,
                                       reverseTransitionDuration: Duration.zero,
                                     ),
@@ -558,7 +570,7 @@ class _CartScreenState extends State<CartScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: (shop['items'] as List).length,
-            separatorBuilder: (_, __) =>
+            separatorBuilder: (_, _) =>
                 const Divider(height: 1, color: Color(0xFFF5F5F5)),
             itemBuilder: (context, itemIdx) {
               final item = shop['items'][itemIdx];
@@ -625,7 +637,7 @@ class _CartScreenState extends State<CartScreen> {
               width: 72,
               height: 72,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
+              errorBuilder: (_, _, _) => Container(
                 width: 72,
                 height: 72,
                 color: const Color(0xFFE8F0E7),

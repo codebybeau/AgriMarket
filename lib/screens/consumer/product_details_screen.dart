@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../providers/cart_provider.dart';
 import '../../services/product_catalog_service.dart';
 import '../../widgets/auth_required_sheet.dart';
 import 'cart_screen.dart';
 import 'farm_details_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 typedef ProductMap = Map<String, dynamic>;
 
@@ -212,7 +226,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               ? Image.network(
                   widget.imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _imagePlaceholder(),
+                  errorBuilder: (_, _, _) => _imagePlaceholder(),
                 )
               : _imagePlaceholder(),
         ),
@@ -443,7 +457,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             ? Image.network(
                                 _farmerAvatar,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
+                                errorBuilder: (_, _, _) =>
                                     _farmerAvatarPlaceholder(),
                               )
                             : _farmerAvatarPlaceholder(),
@@ -535,8 +549,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   child: OutlinedButton(
                     onPressed:
                         widget.sellerId == null || widget.sellerId!.isEmpty
-                            ? null
-                            : _openFarmDetails,
+                        ? null
+                        : _openFarmDetails,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF267A3E),
                       side: const BorderSide(color: Color(0xFF267A3E)),
@@ -605,9 +619,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              widget.deliveryDetails.isNotEmpty
-                  ? widget.deliveryDetails
-                  : 'Please contact the seller for delivery arrangements and fees.',
+              widget.deliveryDetails.isNotEmpty ? widget.deliveryDetails : 'Please contact the seller for delivery arrangements and fees.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
@@ -835,7 +847,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _farmerProducts.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final product = _farmerProducts[index];
                 return _buildFarmerProductCard(product);
@@ -904,7 +916,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   ? Image.network(
                       productImage,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _productImagePlaceholder(),
+                      errorBuilder: (_, _, _) => _productImagePlaceholder(),
                     )
                   : _productImagePlaceholder(),
             ),

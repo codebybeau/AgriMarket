@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -11,6 +12,19 @@ import 'marketplace_screen.dart';
 import 'profile_screen.dart';
 import 'messages_screen.dart';
 import 'cart_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -32,7 +46,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => page,
+        pageBuilder: (_, _, _) => page,
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),
@@ -64,10 +78,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
       return true;
     }).toList();
 
-    final newNotifications =
-        filteredNotifications.where((n) => !n.isRead).toList();
-    final earlierNotifications =
-        filteredNotifications.where((n) => n.isRead).toList();
+    final newNotifications = filteredNotifications
+        .where((n) => !n.isRead)
+        .toList();
+    final earlierNotifications = filteredNotifications
+        .where((n) => n.isRead)
+        .toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -91,19 +107,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         if (newNotifications.isNotEmpty) ...[
                           _buildSectionTitle('NEW'),
                           ...newNotifications.map(
-                            (n) => _buildNotificationItem(
-                              n,
-                              notificationProvider,
-                            ),
+                            (n) =>
+                                _buildNotificationItem(n, notificationProvider),
                           ),
                         ],
                         if (earlierNotifications.isNotEmpty) ...[
                           _buildSectionTitle('EARLIER'),
                           ...earlierNotifications.map(
-                            (n) => _buildNotificationItem(
-                              n,
-                              notificationProvider,
-                            ),
+                            (n) =>
+                                _buildNotificationItem(n, notificationProvider),
                           ),
                         ],
                         const SizedBox(height: 110),
@@ -163,8 +175,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 onPressed: () {
                   AuthGuard.requireLogin(
                     context,
-                    actionMessage:
-                        'Sign in to receive order status updates and notifications.',
+                    actionMessage: 'Sign in to receive order status updates and notifications.',
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -274,8 +285,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 onTap: () {
                   if (!AuthGuard.requireLogin(
                     context,
-                    actionMessage:
-                        'Please log in or create an account to message sellers.',
+                    actionMessage: 'Please log in or create an account to message sellers.',
                   )) {
                     return;
                   }
@@ -405,8 +415,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
     final Color iconColor = isOrder
         ? (isRead ? const Color(0xFFC9A1FF) : const Color(0xFF9E47FF))
         : (isRead ? const Color(0xFFA1AFA5) : const Color(0xFFFF8A5C));
-    final IconData iconData =
-        isOrder ? Icons.inventory_2_outlined : Icons.notifications_outlined;
+    final IconData iconData = isOrder
+        ? Icons.inventory_2_outlined
+        : Icons.notifications_outlined;
 
     return Container(
       decoration: BoxDecoration(

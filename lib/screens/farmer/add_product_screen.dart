@@ -1,17 +1,28 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 // Model class for multi-image picker
 class ImageData {
   final Uint8List bytes;
   final String extension;
 
-  ImageData({
-    required this.bytes,
-    required this.extension,
-  });
+  ImageData({required this.bytes, required this.extension});
 }
 
 class AddNewProductScreen extends StatefulWidget {
@@ -69,9 +80,8 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   //--- 1. PICK MULTIPLE IMAGES FROM GALLERY ---
@@ -97,15 +107,21 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
   //--- 2. FETCH DROPDOWNS FROM DATABASE ---
   Future<void> _fetchDropdownData() async {
     try {
-      final categoriesData = await supabase.from('categories').select('id, name');
+      final categoriesData = await supabase
+          .from('categories')
+          .select('id, name');
       final unitsData = await supabase.from('units').select('id, name');
 
       if (!mounted) return;
       setState(() {
         categoriesList = List<Map<String, dynamic>>.from(categoriesData);
         unitsList = List<Map<String, dynamic>>.from(unitsData);
-        if (categoriesList.isNotEmpty) selectedCategoryId = categoriesList[0]['id'];
-        if (unitsList.isNotEmpty) selectedUnitId = unitsList[0]['id'];
+        if (categoriesList.isNotEmpty) {
+          selectedCategoryId = categoriesList[0]['id'];
+        }
+        if (unitsList.isNotEmpty) {
+          selectedUnitId = unitsList[0]['id'];
+        }
         isFetchingDropdowns = false;
       });
     } catch (e) {
@@ -142,7 +158,10 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     if (isWholesaleActive) {
       wholesalePrice = double.tryParse(wholesalePriceController.text.trim());
       wholesaleMinQty = int.tryParse(wholesaleMinQtyController.text.trim());
-      if (wholesalePrice == null || wholesalePrice <= 0 || wholesaleMinQty == null || wholesaleMinQty <= 0) {
+      if (wholesalePrice == null ||
+          wholesalePrice <= 0 ||
+          wholesaleMinQty == null ||
+          wholesaleMinQty <= 0) {
         _showMessage('Enter a valid wholesale price and minimum quantity.');
         return;
       }
@@ -179,17 +198,19 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       // B. Upload all selected images to Supabase Storage and product_images table
       for (int i = 0; i < selectedImages.length; i++) {
         final img = selectedImages[i];
-        final fileName = '${DateTime.now().millisecondsSinceEpoch}_$i.${img.extension}';
+        final fileName =
+            '${DateTime.now().millisecondsSinceEpoch}_$i.${img.extension}';
         final storagePath = '$userId/$fileName';
 
         // Upload Binary Bytes
-        await supabase.storage.from('product_images').uploadBinary(
-              storagePath,
-              img.bytes,
-            );
+        await supabase.storage
+            .from('product_images')
+            .uploadBinary(storagePath, img.bytes);
 
         // Get Public URL
-        final String imageUrl = supabase.storage.from('product_images').getPublicUrl(storagePath);
+        final String imageUrl = supabase.storage
+            .from('product_images')
+            .getPublicUrl(storagePath);
 
         // Save URL record to product_images table
         await supabase.from('product_images').insert({
@@ -254,25 +275,66 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
                   _buildSectionLabel('PRODUCT IMAGES'),
                   _buildMultiImageUploader(),
                   const SizedBox(height: 20),
-                  _buildInputField('PRODUCT NAME', 'e.g. Organic Ampalaya (Bitter Gourd)', nameController),
-                  _buildInputField('PRICE (₱)', '0.00', priceController, isNumber: true),
-                  _buildInputField('STOCK QUANTITY', '0', stockController, isNumber: true),
-                  _buildDropdownField('UNIT', selectedUnitId, unitsList, (newValue) {
+                  _buildInputField(
+                    'PRODUCT NAME',
+                    'e.g. Organic Ampalaya (Bitter Gourd)',
+                    nameController,
+                  ),
+                  _buildInputField(
+                    'PRICE (₱)',
+                    '0.00',
+                    priceController,
+                    isNumber: true,
+                  ),
+                  _buildInputField(
+                    'STOCK QUANTITY',
+                    '0',
+                    stockController,
+                    isNumber: true,
+                  ),
+                  _buildDropdownField('UNIT', selectedUnitId, unitsList, (
+                    newValue,
+                  ) {
                     setState(() => selectedUnitId = newValue);
                   }),
-                  _buildDropdownField('CATEGORY', selectedCategoryId, categoriesList, (newValue) {
-                    setState(() => selectedCategoryId = newValue);
-                  }),
+                  _buildDropdownField(
+                    'CATEGORY',
+                    selectedCategoryId,
+                    categoriesList,
+                    (newValue) {
+                      setState(() => selectedCategoryId = newValue);
+                    },
+                  ),
                   const SizedBox(height: 10),
                   _buildWholesaleToggle(),
                   if (isWholesaleActive) ...[
                     const SizedBox(height: 20),
-                    _buildInputField('WHOLESALE PRICE (₱)', '0.00', wholesalePriceController, isNumber: true),
-                    _buildInputField('WHOLESALE MINIMUM QUANTITY', 'e.g. 10', wholesaleMinQtyController, isNumber: true),
+                    _buildInputField(
+                      'WHOLESALE PRICE (₱)',
+                      '0.00',
+                      wholesalePriceController,
+                      isNumber: true,
+                    ),
+                    _buildInputField(
+                      'WHOLESALE MINIMUM QUANTITY',
+                      'e.g. 10',
+                      wholesaleMinQtyController,
+                      isNumber: true,
+                    ),
                   ],
                   const SizedBox(height: 20),
-                  _buildInputField('DESCRIPTION', 'Describe your product...', descriptionController, maxLines: 4),
-                  _buildInputField('DELIVERY DETAILS', 'e.g. Ships within 1-2 days...', deliveryController, maxLines: 2),
+                  _buildInputField(
+                    'DESCRIPTION',
+                    'Describe your product...',
+                    descriptionController,
+                    maxLines: 4,
+                  ),
+                  _buildInputField(
+                    'DELIVERY DETAILS',
+                    'e.g. Ships within 1-2 days...',
+                    deliveryController,
+                    maxLines: 2,
+                  ),
                   const SizedBox(height: 10),
                   _buildOrganicCheckbox(),
                   const SizedBox(height: 30),
@@ -313,14 +375,19 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
           _buildSectionLabel(label),
           TextFormField(
             controller: controller,
-            keyboardType: isNumber ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            keyboardType: isNumber
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : TextInputType.text,
             maxLines: maxLines,
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(color: Colors.grey.shade400),
               filled: true,
               fillColor: inputFillColor,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: borderColor),
@@ -342,7 +409,9 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     List<Map<String, dynamic>> items,
     ValueChanged<int?> onChanged,
   ) {
-    final validValue = items.any((item) => item['id'] == selectedValue) ? selectedValue : null;
+    final validValue = items.any((item) => item['id'] == selectedValue)
+        ? selectedValue
+        : null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
@@ -402,14 +471,19 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      selectedImages.isEmpty ? Icons.camera_alt : Icons.add_a_photo_outlined,
+                      selectedImages.isEmpty
+                          ? Icons.camera_alt
+                          : Icons.add_a_photo_outlined,
                       color: Colors.grey.shade500,
                       size: 28,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       selectedImages.isEmpty ? 'Add Photos' : 'Add More',
-                      style: TextStyle(color: Colors.grey.shade600, fontSize: 10),
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 10,
+                      ),
                     ),
                   ],
                 ),
@@ -442,12 +516,18 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       decoration: const BoxDecoration(
                         color: Colors.black54,
-                        borderRadius: BorderRadius.vertical(bottom: Radius.circular(12)),
+                        borderRadius: BorderRadius.vertical(
+                          bottom: Radius.circular(12),
+                        ),
                       ),
                       child: const Text(
                         'Main Photo',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -484,7 +564,9 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isWholesaleActive ? primaryGreen.withValues(alpha: 0.1) : inputFillColor,
+          color: isWholesaleActive
+              ? primaryGreen.withValues(alpha: 0.1)
+              : inputFillColor,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isWholesaleActive ? primaryGreen : borderColor,
@@ -495,7 +577,11 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
           children: [
             const Text(
               'Wholesale pricing',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: Colors.black87,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -514,7 +600,9 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: isOrganic ? primaryGreen.withValues(alpha: 0.1) : inputFillColor,
+          color: isOrganic
+              ? primaryGreen.withValues(alpha: 0.1)
+              : inputFillColor,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: isOrganic ? primaryGreen : borderColor),
         ),
@@ -555,11 +643,18 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             ? const SizedBox(
                 height: 20,
                 width: 20,
-                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
               )
             : const Text(
                 'Publish Product',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
       ),
     );

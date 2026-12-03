@@ -3,6 +3,19 @@ import 'package:flutter/services.dart';
 
 import 'messages_screen.dart'; // <--- Para sa back navigation pabalik sa Messages list
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 

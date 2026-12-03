@@ -2,9 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../providers/cart_provider.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 typedef JsonMap = Map<String, dynamic>;
 typedef JsonList = List<JsonMap>;
@@ -209,8 +223,9 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
           return _toInt(item['order_id']) == orderId;
         }).toList();
 
-        final firstItem =
-            matchingItems.isNotEmpty ? matchingItems.first : <String, dynamic>{};
+        final firstItem = matchingItems.isNotEmpty
+            ? matchingItems.first
+            : <String, dynamic>{};
 
         String productName = 'Product';
         String imageUrl = '';
@@ -251,8 +266,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         loadedOrders.add({
           'id': orderId,
           'databaseId': orderId,
-          'orderId':
-              order['order_reference']?.toString() ?? 'Order #$orderId',
+          'orderId': order['order_reference']?.toString() ?? 'Order #$orderId',
           'date': formattedDate,
           'status': status,
           'statusLabel': status,
@@ -476,7 +490,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const ProfileScreen(),
+          pageBuilder: (_, _, _) => const ProfileScreen(),
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
         ),
@@ -633,7 +647,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: _tabs.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final tab = _tabs[index];
                 final isSelected = _selectedTab == tab;
@@ -760,15 +774,15 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: order['imageUrl'] != null &&
+                  child:
+                      order['imageUrl'] != null &&
                           order['imageUrl'].toString().isNotEmpty
                       ? Image.network(
                           order['imageUrl'].toString(),
                           width: 58,
                           height: 58,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              _buildProductPlaceholder(),
+                          errorBuilder: (_, _, _) => _buildProductPlaceholder(),
                         )
                       : _buildProductPlaceholder(),
                 ),
@@ -930,11 +944,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: Colors.red,
-                    size: 48,
-                  ),
+                  const Icon(Icons.error_outline, color: Colors.red, size: 48),
                   const SizedBox(height: 12),
                   const Text(
                     'Unable to Load Purchases',

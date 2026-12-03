@@ -6,6 +6,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../providers/cart_provider.dart';
 import 'orderplaced_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class CheckoutSummaryScreen extends StatefulWidget {
   final List<Map<String, dynamic>> checkoutItems;
   final Map<String, dynamic> selectedAddress;

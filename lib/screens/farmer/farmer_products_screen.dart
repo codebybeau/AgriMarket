@@ -5,6 +5,19 @@ import '../../services/product_catalog_service.dart';
 import 'add_product_screen.dart';
 import 'farmer_theme.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class FarmerProductsScreen extends StatefulWidget {
   const FarmerProductsScreen({super.key});
 
