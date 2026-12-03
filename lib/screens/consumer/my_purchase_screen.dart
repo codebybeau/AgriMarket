@@ -7,6 +7,22 @@ import '../../providers/cart_provider.dart';
 import 'cart_screen.dart';
 import 'profile_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
+typedef JsonMap = Map<String, dynamic>;
+typedef JsonList = List<JsonMap>;
+
 class MyPurchaseScreen extends StatefulWidget {
   final String initialTab;
 
@@ -26,7 +42,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
   final SupabaseClient _supabase = Supabase.instance.client;
 
   late String _selectedTab;
-
   final List<String> _tabs = [
     'Pending',
     'To Ship',
@@ -36,26 +51,23 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
     'Return/Refund',
   ];
 
-  List<Map<String, dynamic>> _allOrders = [];
-
+  JsonList _allOrders = [];
   bool _isLoading = true;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-
-    _selectedTab = _tabs.contains(widget.initialTab)
-        ? widget.initialTab
+    final normalizedInitial = _normalizeStatus(widget.initialTab);
+    _selectedTab = _tabs.contains(normalizedInitial)
+        ? normalizedInitial
         : 'Pending';
-
     _loadOrders();
   }
 
-  // ---------------------------------------------------------
+  // ==========================================
   // SAFE CONVERSION HELPERS
-  // ---------------------------------------------------------
-
+  // ==========================================
   int? _toInt(dynamic value) {
     if (value == null) return null;
     if (value is int) return value;
@@ -69,13 +81,11 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
     return double.tryParse(value.toString()) ?? 0.0;
   }
 
-  // ---------------------------------------------------------
+  // ==========================================
   // LOAD ORDERS FROM SUPABASE
-  // ---------------------------------------------------------
-
+  // ==========================================
   Future<void> _loadOrders() async {
     if (!mounted) return;
-
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -83,12 +93,10 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
 
     try {
       final user = _supabase.auth.currentUser;
-
       if (user == null) {
         throw Exception('Please sign in to view your purchases.');
       }
 
-      // Your orders table uses buyer_id, NOT user_id.
       final orderResponse = await _supabase
           .from('orders')
           .select(
@@ -99,13 +107,13 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
           .eq('buyer_id', user.id)
           .order('created_at', ascending: false);
 
-      final orders = List<Map<String, dynamic>>.from(
-        orderResponse.map((row) => Map<String, dynamic>.from(row)),
-      );
+      final JsonList orders = [];
+      for (final row in orderResponse) {
+        orders.add(Map<String, dynamic>.from(row));
+      }
 
       if (orders.isEmpty) {
         if (!mounted) return;
-
         setState(() {
           _allOrders = [];
           _isLoading = false;
@@ -113,15 +121,14 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         return;
       }
 
-      // Get order IDs. Your orders.id is int8.
-      final orderIds = orders
-          .map((order) => _toInt(order['id']))
-          .whereType<int>()
-          .toList();
+      final List<int> orderIds = [];
+      for (final order in orders) {
+        final id = _toInt(order['id']);
+        if (id != null) orderIds.add(id);
+      }
 
       if (orderIds.isEmpty) {
         if (!mounted) return;
-
         setState(() {
           _allOrders = [];
           _isLoading = false;
@@ -129,28 +136,27 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         return;
       }
 
-      // Load items belonging to these orders.
       final itemResponse = await _supabase
           .from('order_items')
           .select('id, order_id, product_id, quantity, unit_price, total_price')
           .inFilter('order_id', orderIds);
 
-      final orderItems = List<Map<String, dynamic>>.from(
-        itemResponse.map((row) => Map<String, dynamic>.from(row)),
-      );
+      final JsonList orderItems = [];
+      for (final row in itemResponse) {
+        orderItems.add(Map<String, dynamic>.from(row));
+      }
 
-      // Collect valid product IDs only.
-      final productIds = orderItems
-          .map((item) => _toInt(item['product_id']))
-          .whereType<int>()
-          .toSet()
-          .toList();
+      final Set<int> productIdSet = {};
+      for (final item in orderItems) {
+        final pid = _toInt(item['product_id']);
+        if (pid != null) productIdSet.add(pid);
+      }
+      final List<int> productIds = productIdSet.toList();
 
-      final productById = <int, Map<String, dynamic>>{};
-      final imageByProductId = <int, String>{};
-      final farmerById = <String, Map<String, dynamic>>{};
+      final Map<int, JsonMap> productById = {};
+      final Map<int, String> imageByProductId = {};
+      final Map<String, JsonMap> farmerById = {};
 
-      // Load product details.
       if (productIds.isNotEmpty) {
         final productResponse = await _supabase
             .from('products')
@@ -160,13 +166,11 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         for (final row in productResponse) {
           final product = Map<String, dynamic>.from(row);
           final productId = _toInt(product['id']);
-
           if (productId != null) {
             productById[productId] = product;
           }
         }
 
-        // Load product images.
         final imageResponse = await _supabase
             .from('product_images')
             .select('product_id, image_url, display_order')
@@ -176,44 +180,43 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         for (final row in imageResponse) {
           final productId = _toInt(row['product_id']);
           final imageUrl = row['image_url']?.toString();
-
           if (productId != null && imageUrl != null && imageUrl.isNotEmpty) {
             imageByProductId.putIfAbsent(productId, () => imageUrl);
           }
         }
 
-        // Collect seller IDs.
-        final sellerIds = productById.values
-            .map((product) => product['seller_id']?.toString())
-            .whereType<String>()
-            .where((id) => id.isNotEmpty)
-            .toSet()
-            .toList();
+        final Set<String> sellerIdSet = {};
+        for (final product in productById.values) {
+          final sid = product['seller_id']?.toString();
+          if (sid != null && sid.isNotEmpty) {
+            sellerIdSet.add(sid);
+          }
+        }
+        final List<String> sellerIds = sellerIdSet.toList();
 
-        // Load farmer/shop names.
         if (sellerIds.isNotEmpty) {
-          final farmerResponse = await _supabase
-              .from('farmer_profiles')
-              .select('user_id, full_name, farm_name')
-              .inFilter('user_id', sellerIds);
+          try {
+            final farmerResponse = await _supabase
+                .from('farmer_profiles')
+                .select('user_id, full_name, farm_name')
+                .inFilter('user_id', sellerIds);
 
-          for (final row in farmerResponse) {
-            final farmer = Map<String, dynamic>.from(row);
-            final sellerId = farmer['user_id']?.toString();
-
-            if (sellerId != null) {
-              farmerById[sellerId] = farmer;
+            for (final row in farmerResponse) {
+              final farmer = Map<String, dynamic>.from(row);
+              final sellerId = farmer['user_id']?.toString();
+              if (sellerId != null) {
+                farmerById[sellerId] = farmer;
+              }
             }
+          } catch (farmerErr) {
+            debugPrint('Farmer profile lookup skipped: $farmerErr');
           }
         }
       }
 
-      // Build the orders used by the existing UI.
-      final loadedOrders = <Map<String, dynamic>>[];
-
+      final JsonList loadedOrders = [];
       for (final order in orders) {
         final orderId = _toInt(order['id']);
-
         if (orderId == null) continue;
 
         final matchingItems = orderItems.where((item) {
@@ -229,22 +232,16 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         String shopName = 'Farmer';
 
         final productId = _toInt(firstItem['product_id']);
-
         if (productId != null) {
           final product = productById[productId];
-
           if (product != null) {
             productName = product['name']?.toString() ?? 'Product';
-
             imageUrl = imageByProductId[productId] ?? '';
-
             final sellerId = product['seller_id']?.toString();
             final farmer = sellerId == null ? null : farmerById[sellerId];
-
             if (farmer != null) {
               final farmName = farmer['farm_name']?.toString();
               final fullName = farmer['full_name']?.toString();
-
               if (farmName != null && farmName.trim().isNotEmpty) {
                 shopName = farmName;
               } else if (fullName != null && fullName.trim().isNotEmpty) {
@@ -257,11 +254,9 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         final status = _normalizeStatus(
           order['status']?.toString() ?? 'Pending',
         );
-
         final createdAt = DateTime.tryParse(
           order['created_at']?.toString() ?? '',
         );
-
         final formattedDate = createdAt == null
             ? 'Date unavailable'
             : '${createdAt.day.toString().padLeft(2, '0')}/'
@@ -289,16 +284,13 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
       }
 
       if (!mounted) return;
-
       setState(() {
         _allOrders = loadedOrders;
         _isLoading = false;
       });
     } catch (error) {
       debugPrint('Load purchases error: $error');
-
       if (!mounted) return;
-
       setState(() {
         _isLoading = false;
         _errorMessage = error.toString();
@@ -306,40 +298,36 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
     }
   }
 
-  // ---------------------------------------------------------
+  // ==========================================
   // STATUS HELPERS
-  // ---------------------------------------------------------
-
+  // ==========================================
   String _normalizeStatus(String status) {
     final value = status.trim().toLowerCase();
-
     switch (value) {
       case 'pending':
       case 'to pay':
         return 'Pending';
-
+      case 'confirmed':
       case 'to ship':
+      case 'to_ship':
       case 'toship':
         return 'To Ship';
-
+      case 'shipped':
       case 'to receive':
       case 'to_receive':
       case 'toreceive':
         return 'To Receive';
-
       case 'completed':
       case 'complete':
+      case 'delivered':
         return 'Completed';
-
       case 'cancelled':
       case 'canceled':
         return 'Cancelled';
-
       case 'return/refund':
       case 'return':
       case 'refund':
         return 'Return/Refund';
-
       default:
         return status;
     }
@@ -396,13 +384,11 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
     }
   }
 
-  // ---------------------------------------------------------
+  // ==========================================
   // CANCEL ORDER
-  // ---------------------------------------------------------
-
-  Future<void> _cancelOrder(Map<String, dynamic> order) async {
+  // ==========================================
+  Future<void> _cancelOrder(JsonMap order) async {
     final orderId = _toInt(order['databaseId'] ?? order['id']);
-
     if (orderId == null) {
       _showMessage('Order ID is missing.');
       return;
@@ -434,13 +420,11 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
 
     try {
       final user = _supabase.auth.currentUser;
-
       if (user == null) {
         _showMessage('Please sign in again.');
         return;
       }
 
-      // First, retrieve the actual order from Supabase.
       final existingOrder = await _supabase
           .from('orders')
           .select('id, buyer_id, status')
@@ -456,11 +440,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
       }
 
       final actualStatus = existingOrder['status']?.toString() ?? '';
-
-      debugPrint('Order ID: $orderId');
-      debugPrint('Database status: $actualStatus');
-
-      // Only allow cancellation while the order is Pending.
       if (_normalizeStatus(actualStatus) != 'Pending') {
         _showMessage(
           'This order cannot be cancelled because its status is $actualStatus.',
@@ -468,43 +447,30 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         return;
       }
 
-      // Update the order.
       final response = await _supabase
           .from('orders')
-          .update({'status': 'Cancelled'})
+          .update({'status': 'cancelled'})
           .eq('id', orderId)
           .eq('buyer_id', user.id)
-          .eq('status', 'Pending')
           .select('id, status');
 
       if (!mounted) return;
-
       if (response.isEmpty) {
         _showMessage('Update blocked. Check your Supabase UPDATE RLS policy.');
         return;
       }
 
-      debugPrint('Cancellation result: $response');
-
       _showMessage('Order cancelled successfully!');
-
       await _loadOrders();
     } catch (error) {
       debugPrint('Cancel order error: $error');
-
       if (!mounted) return;
-
       _showMessage('Cancellation failed: $error');
     }
   }
 
-  // ---------------------------------------------------------
-  // SNACKBAR
-  // ---------------------------------------------------------
-
   void _showMessage(String message) {
     if (!mounted) return;
-
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -516,10 +482,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
         ),
       );
   }
-
-  // ---------------------------------------------------------
-  // BACK NAVIGATION
-  // ---------------------------------------------------------
 
   void _handleBackNavigation() {
     if (Navigator.canPop(context)) {
@@ -535,10 +497,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
       );
     }
   }
-
-  // ---------------------------------------------------------
-  // BUILD
-  // ---------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -584,10 +542,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
       ),
     );
   }
-
-  // ---------------------------------------------------------
-  // HEADER AND TABS
-  // ---------------------------------------------------------
 
   Widget _buildHeader() {
     return Container(
@@ -697,7 +651,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
               itemBuilder: (context, index) {
                 final tab = _tabs[index];
                 final isSelected = _selectedTab == tab;
-
                 return GestureDetector(
                   onTap: () {
                     setState(() {
@@ -736,11 +689,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
     );
   }
 
-  // ---------------------------------------------------------
-  // ORDER CARD
-  // ---------------------------------------------------------
-
-  Widget _buildOrderCard(Map<String, dynamic> order) {
+  Widget _buildOrderCard(JsonMap order) {
     final canCancel = order['status'] == 'Pending';
 
     return Container(
@@ -887,7 +836,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
                       style: TextStyle(fontSize: 10, color: mutedText),
                     ),
                     Text(
-                      '₱${_toDouble(order['price']).toStringAsFixed(2)}',
+                      'P${_toDouble(order['price']).toStringAsFixed(2)}',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -898,8 +847,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
                 ),
               ],
             ),
-
-            // CANCEL ORDER BUTTON
             if (canCancel) ...[
               const SizedBox(height: 14),
               SizedBox(
@@ -937,10 +884,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
     );
   }
 
-  // ---------------------------------------------------------
-  // EMPTY STATE
-  // ---------------------------------------------------------
-
   Widget _buildEmptyState() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -976,8 +919,7 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'You have no purchases under $_selectedTab '
-                    'at the moment.',
+                    'You have no purchases under $_selectedTab at the moment.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12, color: mutedText),
                   ),
@@ -989,10 +931,6 @@ class _MyPurchaseScreenState extends State<MyPurchaseScreen> {
       ],
     );
   }
-
-  // ---------------------------------------------------------
-  // ERROR STATE
-  // ---------------------------------------------------------
 
   Widget _buildErrorState() {
     return ListView(

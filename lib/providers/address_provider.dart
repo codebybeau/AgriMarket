@@ -1,33 +1,54 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+typedef AddressMap = Map<String, dynamic>;
+
 class AddressProvider extends ChangeNotifier {
+  AddressProvider() {
+    unawaited(loadAddress());
+
+    _authSubscription = _supabase.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.signedOut || data.session == null) {
+        clearAddresses();
+      } else if (data.event == AuthChangeEvent.signedIn ||
+          data.event == AuthChangeEvent.initialSession) {
+        unawaited(loadAddress());
+      }
+    });
+  }
+
   final SupabaseClient _supabase = Supabase.instance.client;
+  StreamSubscription<AuthState>? _authSubscription;
 
-  List<Map<String, dynamic>> _addresses = [];
-
-  List<Map<String, dynamic>> get addresses => List.unmodifiable(_addresses);
+  List<AddressMap> _addresses = [];
+  List<AddressMap> get addresses => List.unmodifiable(_addresses);
 
   bool isLoading = false;
   bool isSaving = false;
   String? errorMessage;
 
-  Map<String, dynamic>? get defaultAddress {
+  AddressMap? get defaultAddress {
     for (final address in _addresses) {
       if (address['is_default'] == true) return address;
     }
-
     return _addresses.isEmpty ? null : _addresses.first;
   }
 
   bool get hasAddress => _addresses.isNotEmpty;
 
+  void clearAddresses() {
+    _addresses.clear();
+    errorMessage = null;
+    isLoading = false;
+    isSaving = false;
+    notifyListeners();
+  }
+
   Future<void> loadAddress() async {
     final user = _supabase.auth.currentUser;
-
     if (user == null) {
-      errorMessage = 'Please log in to view your addresses.';
-      notifyListeners();
+      clearAddresses();
       return;
     }
 
@@ -43,7 +64,9 @@ class AddressProvider extends ChangeNotifier {
           .order('is_default', ascending: false)
           .order('created_at', ascending: false);
 
-      _addresses = List<Map<String, dynamic>>.from(result);
+      _addresses = List<AddressMap>.from(
+        result.map((row) => AddressMap.from(row)),
+      );
     } catch (e) {
       errorMessage = 'Could not load addresses: $e';
     } finally {
@@ -60,7 +83,6 @@ class AddressProvider extends ChangeNotifier {
     required String landmarkText,
   }) async {
     final user = _supabase.auth.currentUser;
-
     if (user == null) {
       errorMessage = 'Please log in before saving an address.';
       notifyListeners();
@@ -78,16 +100,15 @@ class AddressProvider extends ChangeNotifier {
             )
           : _addresses.isEmpty;
 
-      final values = <String, dynamic>{
+      final values = AddressMap.from({
         'user_id': user.id,
         'full_name': name.trim(),
         'mobile_number': phone.trim(),
         'address_line': address.trim(),
-        'delivery_notes': landmarkText.trim().isEmpty
-            ? null
-            : landmarkText.trim(),
+        'delivery_notes':
+            landmarkText.trim().isEmpty ? null : landmarkText.trim(),
         'is_default': shouldBeDefault,
-      };
+      });
 
       if (id != null) {
         await _supabase
@@ -112,7 +133,6 @@ class AddressProvider extends ChangeNotifier {
 
   Future<bool> setDefaultAddress(int id) async {
     final user = _supabase.auth.currentUser;
-
     if (user == null) {
       errorMessage = 'Please log in first.';
       notifyListeners();
@@ -142,7 +162,6 @@ class AddressProvider extends ChangeNotifier {
 
   Future<bool> deleteAddress(int id) async {
     final user = _supabase.auth.currentUser;
-
     if (user == null) {
       errorMessage = 'Please log in first.';
       notifyListeners();
@@ -172,5 +191,11 @@ class AddressProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 }

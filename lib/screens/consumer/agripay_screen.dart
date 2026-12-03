@@ -5,6 +5,19 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import 'profile_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class AgriPayScreen extends StatefulWidget {
   const AgriPayScreen({super.key});
 
@@ -53,8 +66,9 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final name = auth.fullName.trim();
-    final cardHolder =
-        name.isEmpty || name == 'Guest' ? 'JUAN DELA CRUZ' : name.toUpperCase();
+    final cardHolder = name.isEmpty || name == 'Guest'
+        ? 'JUAN DELA CRUZ'
+        : name.toUpperCase();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -126,11 +140,7 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.eco,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                child: const Icon(Icons.eco, color: Colors.white, size: 20),
               ),
               const SizedBox(width: 10),
               const Text(
@@ -228,11 +238,7 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
                       color: Colors.white.withValues(alpha: 0.18),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.eco,
-                      color: Colors.white,
-                      size: 18,
-                    ),
+                    child: const Icon(Icons.eco, color: Colors.white, size: 18),
                   ),
                   const SizedBox(width: 8),
                   const Text(
@@ -246,19 +252,17 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
                 ],
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
                   children: const [
-                    Icon(
-                      Icons.wifi_rounded,
-                      color: Colors.white,
-                      size: 12,
-                    ),
+                    Icon(Icons.wifi_rounded, color: Colors.white, size: 12),
                     SizedBox(width: 4),
                     Text(
                       'ACTIVE',
@@ -428,11 +432,7 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
                       color: Color(0xFFE8F5E9),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      icon,
-                      color: primaryGreen,
-                      size: 20,
-                    ),
+                    child: Icon(icon, color: primaryGreen, size: 20),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -508,10 +508,7 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
                       SizedBox(height: 2),
                       Text(
                         'View bills, sample limit and installment plans',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: mutedText,
-                        ),
+                        style: TextStyle(fontSize: 11, color: mutedText),
                       ),
                     ],
                   ),
@@ -611,7 +608,10 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
               onPressed: () {
                 setState(() => _isCardLocked = !_isCardLocked);
                 _showMessage(
-                    _isCardLocked ? 'Physical card locked' : 'Physical card unlocked');
+                  _isCardLocked
+                      ? 'Physical card locked'
+                      : 'Physical card unlocked',
+                );
               },
               icon: Icon(
                 _isCardLocked
@@ -641,10 +641,7 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
           const Center(
             child: Text(
               'You can lock or unlock your card anytime in AgriMart Pay.',
-              style: TextStyle(
-                fontSize: 11,
-                color: mutedText,
-              ),
+              style: TextStyle(fontSize: 11, color: mutedText),
             ),
           ),
         ],
@@ -726,10 +723,8 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: transactions.length,
-            separatorBuilder: (_, _) => const Divider(
-              height: 20,
-              color: Color(0xFFE8ECE8),
-            ),
+            separatorBuilder: (_, _) =>
+                const Divider(height: 20, color: Color(0xFFE8ECE8)),
             itemBuilder: (context, index) {
               final item = transactions[index];
               return Row(
@@ -787,10 +782,7 @@ class _AgriPayScreenState extends State<AgriPayScreen> {
                       const SizedBox(height: 2),
                       Text(
                         item['status'],
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: mutedText,
-                        ),
+                        style: const TextStyle(fontSize: 10, color: mutedText),
                       ),
                     ],
                   ),

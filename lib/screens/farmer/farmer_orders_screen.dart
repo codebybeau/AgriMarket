@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'farmer_theme.dart';
 
 typedef JsonMap = Map<String, dynamic>;
@@ -19,13 +18,13 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
   JsonList _orders = [];
   bool _isLoading = true;
   String? _errorMessage;
-
   String _selectedFilter = 'All';
 
   final List<String> _filters = [
     'All',
     'Pending',
     'Confirmed',
+    'Shipped',
     'Completed',
     'Cancelled',
   ];
@@ -38,13 +37,18 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
 
   String _capitalizeStatus(String raw) {
     final status = raw.trim().toLowerCase();
-
     switch (status) {
       case 'pending':
+      case 'to pay':
         return 'Pending';
       case 'confirmed':
       case 'to_ship':
+      case 'to ship':
         return 'Confirmed';
+      case 'shipped':
+      case 'to_receive':
+      case 'to receive':
+        return 'Shipped';
       case 'completed':
       case 'delivered':
         return 'Completed';
@@ -66,7 +70,6 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
     }
 
     final sellerId = _supabase.auth.currentUser?.id;
-
     if (sellerId == null || sellerId.isEmpty) {
       if (!mounted) return;
       setState(() {
@@ -104,24 +107,19 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
           .toList();
 
       final Map<dynamic, JsonMap> groupedMap = {};
-
       for (final item in rawItems) {
         final order = item['orders'] is Map
             ? Map<String, dynamic>.from(item['orders'] as Map)
             : <String, dynamic>{};
-
         final product = item['products'] is Map
             ? Map<String, dynamic>.from(item['products'] as Map)
             : <String, dynamic>{};
 
         final dbOrderId = item['order_id'];
-
         final productName = product['name']?.toString() ?? 'Unnamed Product';
-
         final quantity = item['quantity'] is num
             ? (item['quantity'] as num).toInt()
             : int.tryParse(item['quantity']?.toString() ?? '') ?? 1;
-
         final itemTotal = item['total_price'] is num
             ? (item['total_price'] as num).toDouble()
             : double.tryParse(item['total_price']?.toString() ?? '') ?? 0.0;
@@ -142,18 +140,15 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
         (groupedMap[dbOrderId]!['products_list'] as List<String>).add(
           productName,
         );
-
         (groupedMap[dbOrderId]!['quantities_list'] as List<String>).add(
           '$quantity',
         );
-
         groupedMap[dbOrderId]!['raw_total'] =
             (groupedMap[dbOrderId]!['raw_total'] as double) + itemTotal;
       }
 
       final JsonList formattedOrders = groupedMap.values.map((entry) {
         final total = entry['raw_total'] as double;
-
         return <String, dynamic>{
           'db_order_id': entry['db_order_id'],
           'id': entry['id'],
@@ -167,7 +162,6 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
       }).toList();
 
       if (!mounted) return;
-
       setState(() {
         _orders = formattedOrders;
         _isLoading = false;
@@ -175,12 +169,11 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
     } catch (error, stackTrace) {
       debugPrint('Farmer orders error: $error');
       debugPrintStack(stackTrace: stackTrace);
-
       if (!mounted) return;
-
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Could not load orders. Check your connection and Supabase policies.';
+        _errorMessage =
+            'Could not load orders. Check your connection and Supabase policies.';
       });
     }
   }
@@ -202,14 +195,12 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
 
       if (updatedRows.isEmpty) {
         throw Exception(
-          'The order was not updated. It may no longer be available.',
+          'The order was not updated. Check your Supabase UPDATE policy.',
         );
       }
 
       await _fetchOrders();
-
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Order marked as ${_capitalizeStatus(newDbStatus)}.'),
@@ -217,7 +208,6 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to update order: $error')));
@@ -226,7 +216,6 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
 
   JsonList get _filteredOrders {
     if (_selectedFilter == 'All') return _orders;
-
     return _orders
         .where((order) => order['status'] == _selectedFilter)
         .toList();
@@ -234,7 +223,6 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
 
   int _countOrders(String status) {
     if (status == 'All') return _orders.length;
-
     return _orders.where((order) => order['status'] == status).length;
   }
 
@@ -357,13 +345,12 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
         child: Row(
           children: _filters.map((filter) {
             final selected = _selectedFilter == filter;
-
             return Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 label: Text('$filter (${_countOrders(filter)})'),
                 selected: selected,
-                onSelected: (_) {
+                onSelected: (__) {
                   setState(() => _selectedFilter = filter);
                 },
                 selectedColor: agriGreen,
@@ -430,9 +417,17 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
     }
 
     final orders = _filteredOrders;
-
     if (orders.isEmpty) {
-      return _buildNoFilteredOrdersState();
+      return RefreshIndicator(
+        color: agriGreen,
+        onRefresh: _fetchOrders,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(height: 360, child: _buildNoFilteredOrdersState()),
+          ],
+        ),
+      );
     }
 
     return RefreshIndicator(
@@ -442,7 +437,7 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         itemCount: orders.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           return _buildOrderCard(orders[index]);
         },
@@ -525,15 +520,12 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
     final status = order['status']?.toString() ?? 'Pending';
     final statusColor = _getStatusColor(status);
     final dbOrderId = order['db_order_id'];
-
     final date = DateTime.tryParse(order['created_at']?.toString() ?? '');
-
     final dateText = date == null
         ? '-'
         : '${date.day.toString().padLeft(2, '0')}/'
               '${date.month.toString().padLeft(2, '0')}/'
               '${date.year}';
-
     final total = double.tryParse(order['total']?.toString() ?? '0') ?? 0.0;
 
     return Container(
@@ -582,25 +574,23 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
           _detailRow('Product', order['product']?.toString() ?? '-'),
           _detailRow('Quantity', order['quantity']?.toString() ?? '-'),
           _detailRow('Date', dateText),
-          _detailRow('Total', '₱${total.toStringAsFixed(2)}'),
-          if (status == 'Pending' || status == 'Confirmed') ...[
+          _detailRow('Total', 'P${total.toStringAsFixed(2)}'),
+          if (status == 'Pending' ||
+              status == 'Confirmed' ||
+              status == 'Shipped') ...[
             const Divider(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 if (status == 'Pending') ...[
                   TextButton(
-                    onPressed: () {
-                      _updateOrderStatus(dbOrderId, 'cancelled');
-                    },
+                    onPressed: () => _updateOrderStatus(dbOrderId, 'cancelled'),
                     style: TextButton.styleFrom(foregroundColor: Colors.red),
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
-                    onPressed: () {
-                      _updateOrderStatus(dbOrderId, 'confirmed');
-                    },
+                    onPressed: () => _updateOrderStatus(dbOrderId, 'confirmed'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: agriGreen,
                       foregroundColor: Colors.white,
@@ -610,11 +600,24 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
                     ),
                     child: const Text('Confirm Order'),
                   ),
-                ] else if (status == 'Confirmed')
-                  ElevatedButton(
-                    onPressed: () {
-                      _updateOrderStatus(dbOrderId, 'completed');
-                    },
+                ] else if (status == 'Confirmed') ...[
+                  ElevatedButton.icon(
+                    onPressed: () => _updateOrderStatus(dbOrderId, 'shipped'),
+                    icon: const Icon(Icons.local_shipping_outlined, size: 17),
+                    label: const Text('Ship Order'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ] else if (status == 'Shipped') ...[
+                  ElevatedButton.icon(
+                    onPressed: () => _updateOrderStatus(dbOrderId, 'completed'),
+                    icon: const Icon(Icons.check_circle_outline, size: 17),
+                    label: const Text('Mark as Completed'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       foregroundColor: Colors.white,
@@ -622,8 +625,8 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text('Mark as Completed'),
                   ),
+                ],
               ],
             ),
           ],
@@ -665,8 +668,10 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
       case 'pending':
         return Colors.orange;
       case 'confirmed':
-        return Colors.blue;
-      case 'completed':
+        return Colors.indigo;
+      case 'shipped':
+        return Colors.purple;
+      // case 'completed':
         return Colors.green;
       case 'cancelled':
         return Colors.red;

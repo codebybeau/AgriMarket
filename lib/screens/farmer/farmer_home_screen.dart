@@ -10,6 +10,19 @@ import 'edit_product_screen.dart';
 import 'farmer_orders_screen.dart';
 import 'farmer_profile_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 typedef JsonMap = Map<String, dynamic>;
 typedef JsonList = List<JsonMap>;
 
@@ -18,7 +31,9 @@ const Color agriDarkGreen = Color(0xFF1B5E20);
 const Color agriBackground = Color(0xFFF7F8F4);
 
 class FarmerHome extends StatefulWidget {
-  const FarmerHome({super.key});
+  final int initialIndex;
+
+  const FarmerHome({super.key, this.initialIndex = 0});
 
   @override
   State<FarmerHome> createState() => _FarmerHomeState();
@@ -27,7 +42,7 @@ class FarmerHome extends StatefulWidget {
 class _FarmerHomeState extends State<FarmerHome> {
   final FarmerDataService _dashboardService = FarmerDataService();
 
-  int _selectedIndex = 0;
+  late int _selectedIndex;
   bool _isSummaryLoading = true;
   String? _summaryError;
 
@@ -48,15 +63,14 @@ class _FarmerHomeState extends State<FarmerHome> {
   @override
   void initState() {
     super.initState();
+    _selectedIndex = widget.initialIndex;
     _loadDashboardSummary();
   }
 
   Future<void> _loadDashboardSummary() async {
     try {
       final data = await _dashboardService.fetchDashboardSummary();
-
       if (!mounted) return;
-
       setState(() {
         _summary = data;
         _isSummaryLoading = false;
@@ -65,9 +79,7 @@ class _FarmerHomeState extends State<FarmerHome> {
     } catch (error, stackTrace) {
       debugPrint('Farmer dashboard error: $error');
       debugPrintStack(stackTrace: stackTrace);
-
       if (!mounted) return;
-
       setState(() {
         _isSummaryLoading = false;
         _summaryError = 'Unable to load dashboard information.';
@@ -77,11 +89,9 @@ class _FarmerHomeState extends State<FarmerHome> {
 
   void _goToTab(int index) {
     if (index < 0 || index >= _titles.length) return;
-
     setState(() {
       _selectedIndex = index;
     });
-
     if (index == 0) {
       _loadDashboardSummary();
     }
@@ -92,9 +102,7 @@ class _FarmerHomeState extends State<FarmerHome> {
       context,
       MaterialPageRoute(builder: (_) => const AddNewProductScreen()),
     );
-
     if (!mounted) return;
-
     if (published == true) {
       _loadDashboardSummary();
     }
@@ -102,7 +110,14 @@ class _FarmerHomeState extends State<FarmerHome> {
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: agriDarkGreen,
+        ),
+      );
   }
 
   Future<void> _confirmLogout() async {
@@ -113,15 +128,11 @@ class _FarmerHomeState extends State<FarmerHome> {
         content: const Text('Are you sure you want to log out of AgriMart?'),
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: agriGreen,
               foregroundColor: Colors.white,
@@ -133,11 +144,8 @@ class _FarmerHomeState extends State<FarmerHome> {
     );
 
     if (shouldLogout != true || !mounted) return;
-
     final auth = Provider.of<AuthProvider>(context, listen: false);
-
     await auth.logout();
-
     if (!mounted) return;
 
     if (auth.isLoggedIn) {
@@ -156,8 +164,7 @@ class _FarmerHomeState extends State<FarmerHome> {
     final amount = value is num
         ? value.toDouble()
         : double.tryParse('$value') ?? 0.0;
-
-    return '₱${amount.toStringAsFixed(2)}';
+    return 'P${amount.toStringAsFixed(2)}';
   }
 
   @override
@@ -171,7 +178,6 @@ class _FarmerHomeState extends State<FarmerHome> {
 
     return Scaffold(
       backgroundColor: agriBackground,
-
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: agriDarkGreen,
@@ -203,7 +209,9 @@ class _FarmerHomeState extends State<FarmerHome> {
           IconButton(
             tooltip: 'Notifications',
             onPressed: () {
-              _showMessage('Notifications will be available soon.');
+              _showMessage(
+                'Seller notifications will be available in a future update.',
+              );
             },
             icon: const Icon(
               Icons.notifications_none_rounded,
@@ -233,11 +241,9 @@ class _FarmerHomeState extends State<FarmerHome> {
           const SizedBox(width: 10),
         ],
       ),
-
       body: SafeArea(
         child: IndexedStack(index: _selectedIndex, children: screens),
       ),
-
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _goToTab,
@@ -276,15 +282,13 @@ class _FarmerHomeState extends State<FarmerHome> {
     );
   }
 
-  // ==========================================
+  // =====================
   // FARMER DASHBOARD
-  // ==========================================
-
+  // =====================
   Widget _buildHomeScreen() {
     return Consumer<AuthProvider>(
       builder: (context, auth, child) {
         final name = auth.fullName;
-
         final firstName = name == 'Guest' || name.isEmpty
             ? 'Farmer'
             : name.split(' ').first;
@@ -316,18 +320,15 @@ class _FarmerHomeState extends State<FarmerHome> {
                       ),
                     ),
                     const SizedBox(height: 12),
-
                     Text(
-                      'Hello, $firstName! 🌱',
+                      'Hello, $firstName!',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 25,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
                       'Manage your farm products and connect with buyers.',
                       style: TextStyle(
@@ -336,9 +337,7 @@ class _FarmerHomeState extends State<FarmerHome> {
                         height: 1.5,
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -358,7 +357,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 26),
 
               // OVERVIEW
@@ -366,9 +364,7 @@ class _FarmerHomeState extends State<FarmerHome> {
                 'Overview',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-
               const SizedBox(height: 14),
-
               if (_isSummaryLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 18),
@@ -416,7 +412,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 12),
 
                 // SECOND ROW
@@ -444,7 +439,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                   ],
                 ),
               ],
-
               const SizedBox(height: 28),
 
               // QUICK ACTIONS
@@ -452,37 +446,31 @@ class _FarmerHomeState extends State<FarmerHome> {
                 'Quick Actions',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
-
               const SizedBox(height: 14),
-
               _actionTile(
                 icon: Icons.add_box_outlined,
                 title: 'Add a product',
                 subtitle: 'List fresh produce for buyers',
                 onTap: _addProduct,
               ),
-
               _actionTile(
                 icon: Icons.inventory_outlined,
                 title: 'Manage products',
                 subtitle: 'View your product listings',
                 onTap: () => _goToTab(2),
               ),
-
               _actionTile(
                 icon: Icons.receipt_long_outlined,
                 title: 'View orders',
                 subtitle: 'Check customer orders',
                 onTap: () => _goToTab(1),
               ),
-
               _actionTile(
                 icon: Icons.bar_chart_outlined,
                 title: 'View sales',
                 subtitle: 'Check your sales overview',
                 onTap: () => _goToTab(1),
               ),
-
               const SizedBox(height: 16),
 
               // FARMER TIP
@@ -505,7 +493,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 20),
             ],
           ),
@@ -514,10 +501,9 @@ class _FarmerHomeState extends State<FarmerHome> {
     );
   }
 
-  // ==========================================
+  // =====================
   // MY PRODUCTS TAB
-  // ==========================================
-
+  // =====================
   Widget _buildProducts() {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id;
 
@@ -528,16 +514,12 @@ class _FarmerHomeState extends State<FarmerHome> {
           _titles[2],
           style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
         ),
-
         const SizedBox(height: 8),
-
         const Text(
           'Manage the products you sell on AgriMart.',
           style: TextStyle(color: Colors.black54),
         ),
-
         const SizedBox(height: 24),
-
         SizedBox(
           height: 48,
           child: ElevatedButton.icon(
@@ -550,9 +532,7 @@ class _FarmerHomeState extends State<FarmerHome> {
             ),
           ),
         ),
-
         const SizedBox(height: 20),
-
         if (currentUserId == null)
           const Center(child: Text('User not logged in.'))
         else
@@ -571,7 +551,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                   ),
                 );
               }
-
               if (snapshot.hasError) {
                 return Padding(
                   padding: const EdgeInsets.only(top: 40),
@@ -585,20 +564,16 @@ class _FarmerHomeState extends State<FarmerHome> {
               }
 
               final products = snapshot.data ?? [];
-
               if (products.isEmpty) {
                 return const Column(
                   children: [
                     SizedBox(height: 40),
-
                     Icon(
                       Icons.inventory_2_outlined,
                       size: 76,
                       color: Colors.black26,
                     ),
-
                     SizedBox(height: 16),
-
                     Text(
                       'No products yet',
                       textAlign: TextAlign.center,
@@ -607,9 +582,7 @@ class _FarmerHomeState extends State<FarmerHome> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     SizedBox(height: 8),
-
                     Text(
                       'Your product listings will appear here after you add them.',
                       textAlign: TextAlign.center,
@@ -625,17 +598,12 @@ class _FarmerHomeState extends State<FarmerHome> {
                 itemCount: products.length,
                 itemBuilder: (context, index) {
                   final product = products[index];
-
                   final dynamic rawStock = product['stock_quantity'];
-
                   final int stock = rawStock is num
                       ? rawStock.toInt()
                       : (int.tryParse(rawStock?.toString() ?? '0') ?? 0);
-
                   final String unit = product['unit']?.toString() ?? 'kg';
-
                   final bool isOutOfStock = stock <= 0;
-
                   final dynamic productId = product['id'];
 
                   return Container(
@@ -658,7 +626,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                                 .eq('product_id', productId),
                             builder: (context, imageSnapshot) {
                               String? imageUrl;
-
                               if (imageSnapshot.hasData &&
                                   imageSnapshot.data != null &&
                                   imageSnapshot.data!.isNotEmpty) {
@@ -666,7 +633,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                                     imageSnapshot.data!.first['image_url']
                                         as String?;
                               }
-
                               if (imageUrl != null && imageUrl.isNotEmpty) {
                                 return Image.network(
                                   imageUrl,
@@ -686,7 +652,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                                   },
                                 );
                               }
-
                               return Container(
                                 width: 60,
                                 height: 60,
@@ -699,7 +664,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                             },
                           ),
                         ),
-
                         const SizedBox(width: 12),
 
                         // PRODUCT INFORMATION
@@ -715,16 +679,12 @@ class _FarmerHomeState extends State<FarmerHome> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-
                               const SizedBox(height: 2),
-
                               Text(
-                                '₱${product['price'] ?? 0}/$unit',
+                                'P${product['price'] ?? 0}/$unit',
                                 style: const TextStyle(color: Colors.black54),
                               ),
-
                               const SizedBox(height: 6),
-
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -767,8 +727,6 @@ class _FarmerHomeState extends State<FarmerHome> {
                                     EditProductScreen(product: product),
                               ),
                             );
-
-                            // Product stream updates the listing.
                           },
                         ),
                       ],
@@ -782,10 +740,9 @@ class _FarmerHomeState extends State<FarmerHome> {
     );
   }
 
-  // ==========================================
+  // =====================
   // STAT CARD
-  // ==========================================
-
+  // =====================
   Widget _statCard({
     required String title,
     required String value,
@@ -814,9 +771,7 @@ class _FarmerHomeState extends State<FarmerHome> {
               ),
               child: Icon(icon, color: color),
             ),
-
             const SizedBox(height: 16),
-
             Text(
               value,
               style: const TextStyle(
@@ -825,9 +780,7 @@ class _FarmerHomeState extends State<FarmerHome> {
                 color: Color(0xFF263328),
               ),
             ),
-
             const SizedBox(height: 4),
-
             Text(
               title,
               style: const TextStyle(fontSize: 12, color: Colors.black54),
@@ -838,10 +791,9 @@ class _FarmerHomeState extends State<FarmerHome> {
     );
   }
 
-  // ==========================================
+  // =====================
   // QUICK ACTION TILE
-  // ==========================================
-
+  // =====================
   Widget _actionTile({
     required IconData icon,
     required String title,

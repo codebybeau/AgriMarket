@@ -11,6 +11,19 @@ import 'messages_screen.dart';
 import 'profile_screen.dart';
 import 'cart_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
 
@@ -43,43 +56,35 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       'items': [
         {
           'name': 'Vegetables',
-          'image':
-              'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
+          'image': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
         },
         {
           'name': 'Fruits',
-          'image':
-              'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=300',
+          'image': 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=300',
         },
         {
           'name': 'Meat & Poultry',
-          'image':
-              'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=300',
+          'image': 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=300',
         },
         {
           'name': 'Fish & Seafood',
-          'image':
-              'https://images.unsplash.com/photo-1510130387422-82bed34b37e9?w=300',
+          'image': 'https://images.unsplash.com/photo-1510130387422-82bed34b37e9?w=300',
         },
         {
           'name': 'Rice & Grains',
-          'image':
-              'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300',
+          'image': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300',
         },
         {
           'name': 'Eggs & Dairy',
-          'image':
-              'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7?w=300',
+          'image': 'https://images.unsplash.com/photo-1518569656558-1f25e69d93d7?w=300',
         },
         {
           'name': 'Herbs & Spices',
-          'image':
-              'https://images.unsplash.com/photo-1506806732259-39c2d0268443?w=300',
+          'image': 'https://images.unsplash.com/photo-1506806732259-39c2d0268443?w=300',
         },
         {
           'name': 'Root Crops',
-          'image':
-              'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300',
+          'image': 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300',
         },
         {
           'name': 'Legumes & Beans',
@@ -88,28 +93,23 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         },
         {
           'name': 'Processed Foods',
-          'image':
-              'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=300',
+          'image': 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=300',
         },
         {
           'name': 'Beverages',
-          'image':
-              'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=300',
+          'image': 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=300',
         },
         {
           'name': 'Nuts & Seeds',
-          'image':
-              'https://images.unsplash.com/photo-1508061252966-177bf504351a?w=300',
+          'image': 'https://images.unsplash.com/photo-1508061252966-177bf504351a?w=300',
         },
         {
           'name': 'Flowers & Ornamentals',
-          'image':
-              'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=300',
+          'image': 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=300',
         },
         {
           'name': 'Honey & Natural',
-          'image':
-              'https://images.unsplash.com/photo-1587049352847-4a222e784d38?w=300',
+          'image': 'https://images.unsplash.com/photo-1587049352847-4a222e784d38?w=300',
         },
       ],
     },
@@ -119,53 +119,43 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       'items': [
         {
           'name': 'Seeds & Seedlings',
-          'image':
-              'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=300',
+          'image': 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=300',
         },
         {
           'name': 'Fertilizers',
-          'image':
-              'https://images.unsplash.com/photo-1628352081506-83c43123ed6d?w=300',
+          'image': 'https://images.unsplash.com/photo-1628352081506-83c43123ed6d?w=300',
         },
         {
           'name': 'Soil Amendments',
-          'image':
-              'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300',
+          'image': 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300',
         },
         {
           'name': 'Pesticides',
-          'image':
-              'https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?w=300',
+          'image': 'https://images.unsplash.com/photo-1585314062340-f1a5a7c9328d?w=300',
         },
         {
           'name': 'Herbicides',
-          'image':
-              'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=300',
+          'image': 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=300',
         },
         {
           'name': 'Fungicides',
-          'image':
-              'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?w=300',
+          'image': 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?w=300',
         },
         {
           'name': 'Organic Farming',
-          'image':
-              'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=300',
+          'image': 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=300',
         },
         {
           'name': 'Soil & Growing Media',
-          'image':
-              'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=300',
+          'image': 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=300',
         },
         {
           'name': 'Pots & Containers',
-          'image':
-              'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=300',
+          'image': 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=300',
         },
         {
           'name': 'Seedling Trays',
-          'image':
-              'https://images.unsplash.com/photo-1592417817098-8f3d6ef23a81?w=300',
+          'image': 'https://images.unsplash.com/photo-1592417817098-8f3d6ef23a81?w=300',
         },
       ],
     },
@@ -175,33 +165,27 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       'items': [
         {
           'name': 'Hand Tools',
-          'image':
-              'https://images.unsplash.com/photo-1617575521317-8686d1f03f39?w=300',
+          'image': 'https://images.unsplash.com/photo-1617575521317-8686d1f03f39?w=300',
         },
         {
           'name': 'Power Tools',
-          'image':
-              'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=300',
+          'image': 'https://images.unsplash.com/photo-1504148455328-c376907d081c?w=300',
         },
         {
           'name': 'Tractors & Vehicles',
-          'image':
-              'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?w=300',
+          'image': 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?w=300',
         },
         {
           'name': 'Plowing Equipment',
-          'image':
-              'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=300',
+          'image': 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=300',
         },
         {
           'name': 'Harvesting Equipment',
-          'image':
-              'https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?w=300',
+          'image': 'https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?w=300',
         },
         {
           'name': 'Sprayers',
-          'image':
-              'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?w=300',
+          'image': 'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?w=300',
         },
       ],
     },
@@ -211,13 +195,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       'items': [
         {
           'name': 'Water Pumps',
-          'image':
-              'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=300',
+          'image': 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=300',
         },
         {
           'name': 'Irrigation Pipes',
-          'image':
-              'https://images.unsplash.com/photo-1541888946425-d0fbb186a5b7?w=300',
+          'image': 'https://images.unsplash.com/photo-1541888946425-d0fbb186a5b7?w=300',
         },
         {
           'name': 'Sprinkler Systems',
@@ -263,14 +245,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
     final filteredSections = _categorySections
         .map((section) {
-          final matchesGroup = _selectedFilter == 'All' ||
+          final matchesGroup =
+              _selectedFilter == 'All' ||
               section['group'] == _selectedFilter ||
               section['title'].toString().contains(_selectedFilter);
 
-          final rawItems =
-              (section['items'] as List).cast<Map<String, dynamic>>();
+          final rawItems = (section['items'] as List)
+              .cast<Map<String, dynamic>>();
           final matchingItems = rawItems.where((item) {
-            final nameMatch = query.isEmpty ||
+            final nameMatch =
+                query.isEmpty ||
                 item['name'].toString().toLowerCase().contains(query);
             return nameMatch;
           }).toList();
@@ -328,11 +312,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                                 itemCount: items.length,
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 10,
-                                  mainAxisExtent: 130,
-                                ),
+                                      crossAxisCount: 3,
+                                      crossAxisSpacing: 10,
+                                      mainAxisSpacing: 10,
+                                      mainAxisExtent: 130,
+                                    ),
                                 itemBuilder: (context, itemIndex) {
                                   return _buildCategoryCard(items[itemIndex]);
                                 },
@@ -639,12 +623,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             false,
             () => _goToPage(const HomeScreen()),
           ),
-          _navItem(
-            Icons.grid_view_rounded,
-            'Categories',
-            true,
-            () {},
-          ),
+          _navItem(Icons.grid_view_rounded, 'Categories', true, () {}),
           _navItem(
             Icons.storefront_outlined,
             'Marketplace',

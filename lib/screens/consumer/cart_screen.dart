@@ -4,9 +4,25 @@ import 'package:provider/provider.dart';
 
 import '../../providers/notification_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../widgets/auth_required_sheet.dart';
 import 'home_screen.dart';
 import 'notification_screen.dart';
 import 'checkout_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
+typedef CartShopMap = Map<String, dynamic>;
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -174,11 +190,14 @@ class _CartScreenState extends State<CartScreen> {
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.shopping_cart_outlined,
-                                size: 64, color: mutedText),
-                            const SizedBox(height: 12),
-                            const Text(
+                          children: const [
+                            Icon(
+                              Icons.shopping_cart_outlined,
+                              size: 64,
+                              color: mutedText,
+                            ),
+                            SizedBox(height: 12),
+                            Text(
                               'Your cart is empty',
                               style: TextStyle(
                                 fontSize: 16,
@@ -186,8 +205,8 @@ class _CartScreenState extends State<CartScreen> {
                                 color: ink,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            const Text(
+                            SizedBox(height: 4),
+                            Text(
                               'Explore marketplace to add fresh products',
                               style: TextStyle(fontSize: 12, color: mutedText),
                             ),
@@ -202,7 +221,9 @@ class _CartScreenState extends State<CartScreen> {
                         itemCount: cartProvider.cartShops.length,
                         itemBuilder: (context, index) {
                           return _buildShopCard(
-                              context, cartProvider.cartShops[index]);
+                            context,
+                            cartProvider.cartShops[index],
+                          );
                         },
                       ),
               ),
@@ -362,7 +383,7 @@ class _CartScreenState extends State<CartScreen> {
                                 style: TextStyle(fontSize: 12, color: ink),
                               ),
                               Text(
-                                '₱${cartProvider.totalPrice.toStringAsFixed(0)}',
+                                'P${cartProvider.totalPrice.toStringAsFixed(0)}',
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -380,9 +401,15 @@ class _CartScreenState extends State<CartScreen> {
                           onPressed: cartProvider.selectedCount == 0
                               ? null
                               : () {
-                                  final selectedItems =
-                                      cartProvider.getSelectedCheckoutItems();
+                                  if (!AuthGuard.requireLogin(
+                                    context,
+                                    actionMessage: 'Please log in or create an account to proceed to checkout.',
+                                  )) {
+                                    return;
+                                  }
 
+                                  final selectedItems = cartProvider
+                                      .getSelectedCheckoutItems();
                                   Navigator.pushReplacement(
                                     context,
                                     PageRouteBuilder(
@@ -424,9 +451,8 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _buildShopCard(BuildContext context, Map<String, dynamic> shop) {
+  Widget _buildShopCard(BuildContext context, CartShopMap shop) {
     final cartProvider = context.read<CartProvider>();
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -580,9 +606,11 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildItemRow(
-      BuildContext context, Map<String, dynamic> shop, Map<String, dynamic> item) {
+    BuildContext context,
+    CartShopMap shop,
+    CartShopMap item,
+  ) {
     final cartProvider = context.read<CartProvider>();
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
       child: Row(
@@ -666,7 +694,7 @@ class _CartScreenState extends State<CartScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '₱${(item['price'] as double).toStringAsFixed(0)}',
+                      'P${(item['price'] as double).toStringAsFixed(0)}',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,

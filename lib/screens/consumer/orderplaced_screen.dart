@@ -3,6 +3,19 @@ import 'package:flutter/services.dart';
 
 import 'my_purchase_screen.dart';
 
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
 class OrderPlacedScreen extends StatelessWidget {
   final String orderReference;
 

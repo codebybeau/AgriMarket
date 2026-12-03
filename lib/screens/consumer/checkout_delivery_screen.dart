@@ -1,6 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'checkout_payment_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 class CheckoutDeliveryScreen extends StatefulWidget {
   final List<Map<String, dynamic>> checkoutItems;
@@ -324,7 +338,11 @@ class _CheckoutDeliveryScreenState extends State<CheckoutDeliveryScreen> {
     );
   }
 
-  Widget _buildStepItem(int stepNumber, String title, {required int currentStep}) {
+  Widget _buildStepItem(
+    int stepNumber,
+    String title, {
+    required int currentStep,
+  }) {
     final bool isDone = stepNumber < currentStep;
     final bool isActive = stepNumber == currentStep;
 

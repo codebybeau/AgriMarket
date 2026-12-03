@@ -6,6 +6,7 @@ import 'settings_screen.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../widgets/auth_required_sheet.dart';
 import 'marketplace_screen.dart';
 import 'home_screen.dart';
 import 'categories_screen.dart';
@@ -14,10 +15,23 @@ import 'agripay_screen.dart';
 import 'notification_screen.dart';
 import 'messages_screen.dart';
 import 'cart_screen.dart';
+import 'become_seller_screen.dart';
 import '../farmer/farmer_home_screen.dart';
-
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
+
+class NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -34,10 +48,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const Color mutedText = Color(0xFF6D776F);
   static const Color highlightOrange = Color(0xFFD97706);
 
-  // ==========================================
-  // NAVIGATION
-  // ==========================================
-
   void _goToPage(Widget page) {
     Navigator.pushReplacement(
       context,
@@ -49,8 +59,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // Opens My Purchase screen with the selected tab.
   void _openPurchases(String initialTab) {
+    if (!AuthGuard.requireLogin(
+      context,
+      actionMessage: 'Please log in or create an account to view your orders.',
+    )) {
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -87,23 +103,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             children: [
               _buildProfileHeader(),
-
-              // ==========================================
-              // MY PURCHASES
-              // ==========================================
               _buildPurchasesSection(),
-
               _buildWalletSection(),
               _buildFinancialServices(),
               _buildMoreActivities(),
               _buildSupportSection(),
-
               const SizedBox(height: 110),
             ],
           ),
         ),
-
-        // EXISTING FLOATING BOTTOM NAVIGATION
         bottomNavigationBar: _buildBottomNavigation(),
       ),
     );
@@ -112,7 +120,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // HEADER & GUEST / USER INFO
   // ==========================================
-
   Widget _buildProfileHeader() {
     final auth = context.watch<AuthProvider>();
     final isLoggedIn = auth.isLoggedIn;
@@ -136,11 +143,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   _headerAction(
                     Icons.settings_outlined,
-                    onTap: () => _goToPage(const SettingsScreen()),
+                    onTap: () {
+                      if (!AuthGuard.requireLogin(
+                        context,
+                        actionMessage: 'Please log in or create an account to manage settings.',
+                      )) {
+                        return;
+                      }
+                      _goToPage(const SettingsScreen());
+                    },
                   ),
                   const SizedBox(width: 8),
-
-                  // Shopping Cart Icon
                   Consumer<CartProvider>(
                     builder: (context, cartProvider, _) => _headerAction(
                       Icons.shopping_cart_outlined,
@@ -148,19 +161,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       badge: cartProvider.totalCartCount,
                     ),
                   ),
-
                   const SizedBox(width: 8),
-
-                  // Chat / Messages Icon
                   _headerAction(
                     Icons.chat_bubble_outline_rounded,
-                    onTap: () => _goToPage(const MessagesScreen()),
+                    onTap: () {
+                      if (!AuthGuard.requireLogin(
+                        context,
+                        actionMessage: 'Please log in or create an account to message sellers.',
+                      )) {
+                        return;
+                      }
+                      _goToPage(const MessagesScreen());
+                    },
                   ),
                 ],
               ),
             ),
 
-            // User information
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Row(
@@ -196,7 +213,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 2),
                         Text(
                           isLoggedIn
-                              ? (auth.role == 'farmer'
+                              ? (auth.isFarmer
                                     ? 'Farmer Account'
                                     : 'Consumer Account')
                               : 'Sign in or create an account',
@@ -212,7 +229,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
 
-            // Guest authentication buttons
             if (!isLoggedIn)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -270,7 +286,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // MY PURCHASES SECTION
   // ==========================================
-
   Widget _buildPurchasesSection() {
     return _buildCardWrapper(
       child: Column(
@@ -280,9 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'View Purchase History',
             () => _openPurchases('All'),
           ),
-
           const Divider(height: 1, color: Color(0xFFE8ECE8)),
-
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Row(
@@ -350,8 +363,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // WALLET SECTION
   // ==========================================
-
   Widget _buildWalletSection() {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+
     return _buildCardWrapper(
       child: Column(
         children: [
@@ -365,30 +379,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _buildActionIcon(
                     Icons.account_balance_wallet,
                     'AgriPay',
-                    subtitle: '₱5,240.75',
+                    subtitle: isLoggedIn ? 'P5,240.75' : 'Log in to view',
                     iconColor: primaryGreen,
-                    onTap: () => _goToPage(const AgriPayScreen()),
+                    onTap: () {
+                      if (!AuthGuard.requireLogin(
+                        context,
+                        actionMessage: 'Please log in or create an account to access AgriPay.',
+                      )) {
+                        return;
+                      }
+                      _goToPage(const AgriPayScreen());
+                    },
                   ),
                 ),
                 Expanded(
                   child: _buildActionIcon(
                     Icons.monetization_on,
                     'Coins',
-                    subtitle: '2.10 Coins',
+                    subtitle: isLoggedIn ? '2.10 Coins' : '0 Coins',
                     subtitleColor: highlightOrange,
                     iconColor: const Color(0xFFFFB300),
-                    onTap: () => _showMessage('AgriMart Coins'),
+                    onTap: () => _showMessage(
+                      'AgriMart Coins rewards will be available in a future update.',
+                    ),
                   ),
                 ),
                 Expanded(
                   child: _buildActionIcon(
                     Icons.local_activity,
                     'Vouchers',
-                    subtitle: '50+ Vouchers',
+                    subtitle: isLoggedIn ? '50+ Vouchers' : 'Claim inside',
                     subtitleColor: highlightOrange,
-                    badge: 1,
+                    badge: isLoggedIn ? 1 : 0,
                     iconColor: highlightOrange,
-                    onTap: () => _showMessage('My Vouchers'),
+                    onTap: () => _showMessage(
+                      'Platform vouchers will be available in a future update.',
+                    ),
                   ),
                 ),
               ],
@@ -402,8 +428,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // FINANCIAL SERVICES
   // ==========================================
-
   Widget _buildFinancialServices() {
+    final isLoggedIn = context.watch<AuthProvider>().isLoggedIn;
+
     return _buildCardWrapper(
       child: Column(
         children: [
@@ -416,8 +443,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _buildGridItem(
                     Icons.pie_chart,
                     'APayLater',
-                    '₱ 0.00',
+                    isLoggedIn ? 'P 0.00' : 'Activate now',
                     Colors.blue,
+                    onTap: () => _showMessage(
+                      'APayLater credit is coming soon in a future update.',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -425,8 +455,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _buildGridItem(
                     Icons.request_quote,
                     'ALoan',
-                    '₱ 50.00',
+                    isLoggedIn ? 'P 50.00' : 'Check limit',
                     highlightOrange,
+                    onTap: () => _showMessage(
+                      'ALoan farmer & buyer financing is coming soon in a future update.',
+                    ),
                   ),
                 ),
               ],
@@ -438,18 +471,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ==========================================
-  // MORE ACTIVITIES
+  // MORE ACTIVITIES (WITH ROLE-AWARE SELLER TILE)
   // ==========================================
-
   Widget _buildMoreActivities() {
+    final auth = context.watch<AuthProvider>();
+    final isSeller = auth.isLoggedIn && auth.isFarmer;
+
     return _buildCardWrapper(
       child: Column(
         children: [
-          _buildSectionHeader(
-            'More Activities',
-            'See All',
-            () => _showMessage('More Activities'),
-          ),
+          _buildSectionHeader('More Activities', '', null),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             child: Row(
@@ -460,6 +491,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Earn with Us',
                     'Explore Programs',
                     primaryGreen,
+                    onTap: () => _showMessage(
+                      'Affiliate & partner programs are coming soon in a future update.',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -469,6 +503,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Free Samples',
                     'Try products for free',
                     primaryGreen,
+                    onTap: () => _showMessage(
+                      'Free farm samples will be available in a future update.',
+                    ),
                   ),
                 ),
               ],
@@ -482,23 +519,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _buildGridItem(
                     Icons.store_rounded,
                     'My Shop',
-                    'Manage your shop',
+                    'Manage your products',
                     highlightOrange,
+                    onTap: () {
+                      if (!AuthGuard.requireLogin(
+                        context,
+                        actionMessage: 'Please log in or create an account to manage a shop.',
+                      )) {
+                        return;
+                      }
+
+                      if (isSeller) {
+                        _goToPage(const FarmerHome(initialIndex: 2));
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const BecomeSellerScreen(),
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: _buildGridItem(
-                    Icons.dashboard_rounded,
-                    'Seller Dashboard',
-                    'Sales & orders hub',
+                    isSeller
+                        ? Icons.dashboard_rounded
+                        : Icons.agriculture_rounded,
+                    isSeller ? 'Seller Dashboard' : 'Become a Seller',
+                    isSeller ? 'Sales & orders hub' : 'Start selling harvest',
                     primaryGreen,
                     onTap: () {
-                      final auth = context.read<AuthProvider>();
-                      if (auth.isLoggedIn && auth.isFarmer) {
-                        _goToPage(const FarmerHome());
+                      if (!AuthGuard.requireLogin(
+                        context,
+                        actionMessage: 'Please log in or create an account to apply as a seller.',
+                      )) {
+                        return;
+                      }
+
+                      if (isSeller) {
+                        _goToPage(const FarmerHome(initialIndex: 0));
                       } else {
-                        _showMessage('Seller Dashboard');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const BecomeSellerScreen(),
+                          ),
+                        );
                       }
                     },
                   ),
@@ -514,7 +583,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // SUPPORT SECTION
   // ==========================================
-
   Widget _buildSupportSection() {
     return _buildCardWrapper(
       child: Column(
@@ -543,7 +611,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               size: 20,
             ),
             dense: true,
-            onTap: () => _showMessage('Help Centre'),
+            onTap: () => _showMessage(
+              'Help Center guides will be available in a future update.',
+            ),
           ),
           const Divider(height: 1, indent: 48, color: Color(0xFFE8ECE8)),
           ListTile(
@@ -558,7 +628,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               size: 20,
             ),
             dense: true,
-            onTap: () => _showMessage('Customer Service'),
+            onTap: () => _showMessage(
+              'Customer Service chat will be available in a future update.',
+            ),
           ),
         ],
       ),
@@ -568,7 +640,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // HELPER REUSABLE COMPONENTS
   // ==========================================
-
   Widget _buildCardWrapper({required Widget child}) {
     return Container(
       margin: const EdgeInsets.only(top: 8),
@@ -799,7 +870,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ==========================================
   // FLOATING BOTTOM NAVIGATION BAR
   // ==========================================
-
   Widget _buildBottomNavigation() {
     return Container(
       margin: const EdgeInsets.only(left: 16, right: 16, bottom: 24),
@@ -841,7 +911,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               'Notifications',
               false,
               () => _goToPage(const NotificationScreen()),
-              badge: provider.unreadCount > 0 ? provider.unreadCount : 4,
+              badge: provider.unreadCount,
             ),
           ),
           _navItem(Icons.person_outline_rounded, 'Me', true, () {}),
